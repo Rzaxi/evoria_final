@@ -38,7 +38,7 @@ INSERT INTO `Users` (
   `nama_lengkap`, 
   `email`, 
   `password_hash`, 
-  `no_handphone`, 
+  `no_handphone`,
   `alamat`, 
   `pendidikan_terakhir`, 
   `is_verified`, 

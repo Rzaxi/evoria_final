@@ -124,8 +124,12 @@ const Register = () => {
         alamat: 'Temporary Address', // Will be updated in profile completion
         pendidikan_terakhir: 'Temporary Education' // Will be updated in profile completion
       };
-      
+
       const response = await authAPI.register(fullRegisterData);
+
+      // Store email for potential resend verification
+      localStorage.setItem('pendingVerificationEmail', formData.email);
+
       toast.success('Registration successful! Please check your email for verification.');
       navigate('/login');
     } catch (error) {
@@ -151,14 +155,14 @@ const Register = () => {
         {/* Main Content */}
         <div className="flex flex-col justify-center h-full text-white p-12 z-10 relative">
           <div className="max-w-lg mx-auto w-full text-center">
-            
+
             {/* Simple Title */}
             <div className="mb-16">
               <h1 className="text-5xl font-black mb-6 leading-tight text-white animate-fade-in-up">
-                Create Amazing<br/>
+                Create Amazing<br />
                 <span className="text-white">Evoria</span>
               </h1>
-              
+
               <p className="text-white/70 text-xl leading-relaxed font-light max-w-md mx-auto animate-fade-in-up delay-300">
                 Platform terdepan untuk mengelola event profesional dengan mudah dan efisien.
               </p>
@@ -172,7 +176,7 @@ const Register = () => {
                   {/* Background Pattern */}
                   <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-br from-yellow-300/20 to-orange-400/20 rounded-full blur-xl"></div>
                   <div className="absolute bottom-0 left-0 w-16 h-16 bg-gradient-to-tr from-blue-300/20 to-purple-400/20 rounded-full blur-lg"></div>
-                  
+
                   {/* Content */}
                   <div className="relative z-10">
                     <div className="flex items-center justify-between mb-4">
@@ -181,13 +185,13 @@ const Register = () => {
                       </div>
                       <div className="text-white/60 text-sm font-medium">Create Events</div>
                     </div>
-                    
+
                     <div className="space-y-2">
                       <div className="h-2 bg-white/30 rounded-full w-full"></div>
                       <div className="h-2 bg-white/20 rounded-full w-3/4"></div>
                       <div className="h-2 bg-white/10 rounded-full w-1/2"></div>
                     </div>
-                    
+
                     <div className="flex justify-between items-center mt-4">
                       <div className="flex space-x-1">
                         <div className="w-2 h-2 bg-green-400 rounded-full"></div>
@@ -198,12 +202,12 @@ const Register = () => {
                     </div>
                   </div>
                 </div>
-                
+
                 {/* Floating Elements */}
                 <div className="absolute -top-4 -right-4 w-12 h-12 bg-gradient-to-r from-purple-400 to-purple-500 rounded-2xl shadow-xl flex items-center justify-center transform rotate-12 animate-bounce-slow">
                   <div className="w-6 h-6 bg-white rounded-lg"></div>
                 </div>
-                
+
                 <div className="absolute -bottom-4 -left-4 w-10 h-10 bg-gradient-to-r from-orange-400 to-orange-500 rounded-xl shadow-lg flex items-center justify-center transform -rotate-12 animate-pulse">
                   <div className="w-4 h-4 bg-white rounded-full"></div>
                 </div>
@@ -242,23 +246,91 @@ const Register = () => {
             </div>
 
             {/* Password */}
-            <div className="relative">
-              <input
-                name="password"
-                type={showPassword ? 'text' : 'password'}
-                required
-                value={formData.password}
-                onChange={handleChange}
-                className="w-full px-4 py-4 pr-12 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-gray-900 placeholder-gray-400 text-base bg-gray-50 focus:bg-white"
-                placeholder="Password"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-              >
-                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-              </button>
+            <div className="space-y-3">
+              <div className="relative">
+                <input
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={formData.password}
+                  onChange={handleChange}
+                  className="w-full px-4 py-4 pr-12 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-gray-900 placeholder-gray-400 text-base bg-gray-50 focus:bg-white"
+                  placeholder="Password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                >
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
+
+              {/* Password Strength Indicator */}
+              {formData.password && (
+                <div className="space-y-2">
+                  {/* Progress Bar */}
+                  <div className="flex items-center space-x-2">
+                    <div className="flex-1 bg-gray-200 rounded-full h-2">
+                      <div
+                        className={`h-2 rounded-full transition-all duration-300 ${passwordStrength.score === 0 ? 'w-0 bg-gray-300' :
+                            passwordStrength.score === 1 ? 'w-1/4 bg-red-500' :
+                              passwordStrength.score === 2 ? 'w-2/4 bg-orange-500' :
+                                passwordStrength.score === 3 ? 'w-3/4 bg-yellow-500' :
+                                  'w-full bg-green-500'
+                          }`}
+                      />
+                    </div>
+                    <span className={`text-xs font-medium ${passwordStrength.score === 0 ? 'text-gray-400' :
+                        passwordStrength.score === 1 ? 'text-red-500' :
+                          passwordStrength.score === 2 ? 'text-orange-500' :
+                            passwordStrength.score === 3 ? 'text-yellow-500' :
+                              'text-green-500'
+                      }`}>
+                      {passwordStrength.strength || 'Weak'}
+                    </span>
+                  </div>
+
+                  {/* Password Requirements */}
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className={`flex items-center space-x-1 ${formData.password.length >= 8 ? 'text-green-600' : 'text-gray-400'
+                      }`}>
+                      {formData.password.length >= 8 ?
+                        <Check className="w-3 h-3" /> :
+                        <X className="w-3 h-3" />
+                      }
+                      <span>8+ characters</span>
+                    </div>
+
+                    <div className={`flex items-center space-x-1 ${/[A-Z]/.test(formData.password) ? 'text-green-600' : 'text-gray-400'
+                      }`}>
+                      {/[A-Z]/.test(formData.password) ?
+                        <Check className="w-3 h-3" /> :
+                        <X className="w-3 h-3" />
+                      }
+                      <span>Uppercase</span>
+                    </div>
+
+                    <div className={`flex items-center space-x-1 ${/[a-z]/.test(formData.password) ? 'text-green-600' : 'text-gray-400'
+                      }`}>
+                      {/[a-z]/.test(formData.password) ?
+                        <Check className="w-3 h-3" /> :
+                        <X className="w-3 h-3" />
+                      }
+                      <span>Lowercase</span>
+                    </div>
+
+                    <div className={`flex items-center space-x-1 ${/[0-9]/.test(formData.password) ? 'text-green-600' : 'text-gray-400'
+                      }`}>
+                      {/[0-9]/.test(formData.password) ?
+                        <Check className="w-3 h-3" /> :
+                        <X className="w-3 h-3" />
+                      }
+                      <span>Number</span>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Confirm Password */}

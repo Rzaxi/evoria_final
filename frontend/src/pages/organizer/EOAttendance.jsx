@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Html5QrcodeScanner, Html5Qrcode, Html5QrcodeScanType } from 'html5-qrcode';
-import { 
-  Camera, 
-  Users, 
-  CheckCircle, 
-  XCircle, 
-  Download, 
+import {
+  Camera,
+  Users,
+  CheckCircle,
+  XCircle,
+  Download,
   Search,
   Filter,
   RefreshCw,
@@ -38,7 +38,8 @@ const EOAttendance = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [eventSortBy, setEventSortBy] = useState('tanggal');
   const [participantSortBy, setParticipantSortBy] = useState('nama');
-  
+  const [refreshKey, setRefreshKey] = useState(0);
+
   const scannerRef = useRef(null);
   const html5QrCodeRef = useRef(null);
   const isProcessingScanRef = useRef(false);
@@ -51,8 +52,8 @@ const EOAttendance = () => {
 
   // Stable dependencies for LazyWrapper
   const participantsDependencies = useMemo(() => {
-    return [selectedEvent?.id || null];
-  }, [selectedEvent?.id]);
+    return [selectedEvent?.id || null, refreshKey];
+  }, [selectedEvent?.id, refreshKey]);
 
   // Stop scanner
   const stopScanner = useCallback(() => {
@@ -89,20 +90,20 @@ const EOAttendance = () => {
     slog('[Scanner] initializeScanner called');
     slog('[Scanner] scannerRef.current:', scannerRef.current);
     slog('[Scanner] html5QrCodeRef.current:', html5QrCodeRef.current);
-    
+
     if (!scannerRef.current) {
       slog('[Scanner] ERROR: scannerRef.current is null!');
       setScannerError('Scanner element tidak ditemukan. Refresh halaman dan coba lagi.');
       setScannerLoading(false);
       return;
     }
-    
+
     if (html5QrCodeRef.current) {
       slog('[Scanner] WARNING: html5QrCodeRef already exists, clearing first...');
       stopScanner();
       return;
     }
-    
+
     try {
       slog('[Scanner] Initializing...');
       setScannerLoading(true);
@@ -110,7 +111,7 @@ const EOAttendance = () => {
 
       slog('[Scanner] Checking browser support...');
       slog('[Scanner] navigator.mediaDevices:', navigator.mediaDevices);
-      
+
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         slog('[Scanner] MediaDevices not supported');
         setScannerError('Browser tidak mendukung akses kamera. Gunakan Input Manual.');
@@ -119,25 +120,25 @@ const EOAttendance = () => {
       }
 
       slog('[Scanner] Browser supported, requesting camera permission...');
-      
+
       try {
-        const permissionTimeout = new Promise((_, reject) => 
+        const permissionTimeout = new Promise((_, reject) =>
           setTimeout(() => reject(new Error('Permission timeout')), 10000)
         );
-        
-        const cameraPermission = navigator.mediaDevices.getUserMedia({ 
-          video: { facingMode: "environment" } 
+
+        const cameraPermission = navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" }
         });
-        
+
         const stream = await Promise.race([cameraPermission, permissionTimeout]);
-        
+
         slog('[Scanner] Camera permission granted');
-        
+
         stream.getTracks().forEach(track => track.stop());
-        
+
       } catch (permError) {
         slog('[Scanner] Permission error:', permError);
-        
+
         if (permError.name === 'NotAllowedError') {
           setScannerError('Akses kamera ditolak. Klik ikon kamera di address bar dan izinkan akses.');
         } else if (permError.name === 'NotFoundError') {
@@ -219,15 +220,15 @@ const EOAttendance = () => {
   useEffect(() => {
     slog('[Scanner] useEffect triggered, scannerActive:', scannerActive);
     slog('[Scanner] useEffect scannerRef.current:', scannerRef.current);
-    
+
     if (scannerActive && !html5QrCodeRef.current) {
       // Wait for DOM to render with multiple retries
       let retries = 0;
       const maxRetries = 10;
-      
+
       const checkAndInitialize = () => {
         slog(`[Scanner] Retry ${retries + 1}/${maxRetries}, scannerRef.current:`, scannerRef.current);
-        
+
         if (scannerRef.current) {
           slog('[Scanner] scannerRef is ready! Initializing...');
           initializeScanner();
@@ -240,10 +241,10 @@ const EOAttendance = () => {
           setScannerLoading(false);
         }
       };
-      
+
       // Start checking after a small delay
       const initTimer = setTimeout(checkAndInitialize, 50);
-      
+
       // Fallback timeout
       const fallbackTimer = setTimeout(() => {
         slog('[Scanner] Fallback timeout checking...');
@@ -253,7 +254,7 @@ const EOAttendance = () => {
           setScannerError('Scanner gagal dimuat setelah 12 detik. Silakan gunakan Input Manual atau refresh halaman.');
         }
       }, 12000);
-      
+
       return () => {
         clearTimeout(initTimer);
         clearTimeout(fallbackTimer);
@@ -286,7 +287,7 @@ const EOAttendance = () => {
     if (!selectedEvent) {
       return [];
     }
-    
+
     try {
       const token = localStorage.getItem('token');
       const response = await fetch(`/api/organizer/events/${selectedEvent.id}/participants`, {
@@ -298,7 +299,7 @@ const EOAttendance = () => {
       if (response.ok) {
         const data = await response.json();
         const participantsData = data.data || data;
-        
+
         // Transform data to ensure consistent structure
         const transformedData = participantsData.map(participant => ({
           id: participant.id,
@@ -310,7 +311,7 @@ const EOAttendance = () => {
           attended_at: participant.attended_at,
           attendance_token: participant.attendance_token
         }));
-        
+
         return transformedData;
       } else {
         const errorData = await response.json();
@@ -335,11 +336,11 @@ const EOAttendance = () => {
 
     const now = new Date();
     const eventDate = new Date(event.tanggal);
-    
+
     if (!event.waktu_mulai || !event.waktu_selesai) {
       const eventEndOfDay = new Date(eventDate);
       eventEndOfDay.setHours(23, 59, 59, 999);
-      
+
       if (now > eventEndOfDay) {
         return 'completed';
       } else if (now.toDateString() === eventDate.toDateString()) {
@@ -348,20 +349,20 @@ const EOAttendance = () => {
         return 'upcoming';
       }
     }
-    
+
     const [startHour, startMinute] = event.waktu_mulai.split(':').map(Number);
     const [endHour, endMinute] = event.waktu_selesai.split(':').map(Number);
-    
+
     const eventStart = new Date(eventDate);
     eventStart.setHours(startHour, startMinute, 0, 0);
-    
+
     const eventEnd = new Date(eventDate);
     eventEnd.setHours(endHour, endMinute, 0, 0);
-    
+
     if (eventEnd < eventStart) {
       eventEnd.setDate(eventEnd.getDate() + 1);
     }
-    
+
     if (now < eventStart) {
       return 'upcoming';
     } else if (now >= eventStart && now <= eventEnd) {
@@ -374,45 +375,45 @@ const EOAttendance = () => {
   // Function untuk mendapatkan display status dengan warna
   const getEventStatusDisplay = (event) => {
     if (event.status_event === 'draft') {
-      return { 
-        text: 'Draft', 
+      return {
+        text: 'Draft',
         color: 'bg-yellow-100 text-yellow-800',
         realTimeStatus: 'draft'
       };
     }
-    
+
     if (event.status_event === 'cancelled') {
-      return { 
-        text: 'Dibatalkan', 
+      return {
+        text: 'Dibatalkan',
         color: 'bg-red-100 text-red-800',
         realTimeStatus: 'cancelled'
       };
     }
-    
+
     const realTimeStatus = getEventRealTimeStatus(event);
-    
+
     switch (realTimeStatus) {
       case 'ongoing':
-        return { 
-          text: 'Berlangsung', 
+        return {
+          text: 'Berlangsung',
           color: 'bg-blue-100 text-blue-800',
           realTimeStatus: 'ongoing'
         };
       case 'completed':
-        return { 
-          text: 'Selesai', 
+        return {
+          text: 'Selesai',
           color: 'bg-gray-100 text-gray-800',
           realTimeStatus: 'completed'
         };
       case 'upcoming':
-        return { 
-          text: 'Akan Datang', 
+        return {
+          text: 'Akan Datang',
           color: 'bg-green-100 text-green-800',
           realTimeStatus: 'upcoming'
         };
       default:
-        return { 
-          text: 'Aktif', 
+        return {
+          text: 'Aktif',
           color: 'bg-green-100 text-green-800',
           realTimeStatus: 'active'
         };
@@ -422,17 +423,17 @@ const EOAttendance = () => {
   // Helper functions
   const formatDate = (dateString) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('id-ID', { 
-      day: 'numeric', 
-      month: 'short', 
-      year: 'numeric' 
+    return date.toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric'
     });
   };
 
   // Sort events function
   const sortEvents = (events, sortBy) => {
     if (!events || !Array.isArray(events)) return [];
-    
+
     return [...events].sort((a, b) => {
       switch (sortBy) {
         case 'tanggal':
@@ -474,7 +475,7 @@ const EOAttendance = () => {
       setManualInputActive(false);
       setScannerLoading(true);
       setScannerActive(true); // This will trigger useEffect to initialize
-      
+
       slog('[Scanner] Set scannerActive to true, useEffect will handle initialization');
     }
   };
@@ -537,9 +538,9 @@ const EOAttendance = () => {
       const data = await response.json();
 
       if (response.ok) {
-        toast.success(`Kehadiran ${data.participant.User.nama} berhasil dicatat!`);
-        // Refresh participants list
-        fetchEventParticipants(selectedEvent.id);
+        toast.success(`Kehadiran ${data.participant.User.nama_lengkap || data.participant.User.nama} berhasil dicatat!`);
+        // Refresh participants list by incrementing refreshKey
+        setRefreshKey(prev => prev + 1);
       } else {
         toast.error(data.message || 'Gagal mencatat kehadiran');
       }
@@ -559,10 +560,10 @@ const EOAttendance = () => {
       'No': index + 1,
       'Nama': participant.User?.nama || '-',
       'Email': participant.User?.email || '-',
-      'Status': participant.status === 'attended' ? 'Hadir' : 
-                participant.status === 'confirmed' ? 'Terdaftar' : 'Dibatalkan',
+      'Status': participant.status === 'attended' ? 'Hadir' :
+        participant.status === 'confirmed' ? 'Terdaftar' : 'Dibatalkan',
       'Tanggal Daftar': new Date(participant.createdAt).toLocaleDateString('id-ID'),
-      'Waktu Kehadiran': participant.attended_at ? 
+      'Waktu Kehadiran': participant.attended_at ?
         new Date(participant.attended_at).toLocaleString('id-ID') : '-'
     }));
 
@@ -572,7 +573,7 @@ const EOAttendance = () => {
 
     const excelBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
     const data = new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    
+
     saveAs(data, `Kehadiran_${selectedEvent.judul}_${new Date().toISOString().split('T')[0]}.xlsx`);
     toast.success('Data berhasil diekspor ke Excel');
   };
@@ -587,8 +588,8 @@ const EOAttendance = () => {
       index + 1,
       participant.User?.nama || '-',
       participant.User?.email || '-',
-      participant.status === 'attended' ? 'Hadir' : 
-      participant.status === 'confirmed' ? 'Terdaftar' : 'Dibatalkan',
+      participant.status === 'attended' ? 'Hadir' :
+        participant.status === 'confirmed' ? 'Terdaftar' : 'Dibatalkan',
       new Date(participant.createdAt).toLocaleDateString('id-ID'),
       participant.attended_at ? new Date(participant.attended_at).toLocaleString('id-ID') : '-'
     ]);
@@ -664,7 +665,7 @@ const EOAttendance = () => {
                     </div>
                   </div>
                 </div>
-                
+
                 {/* Events List Skeleton */}
                 <div className="space-y-4">
                   {[...Array(3)].map((_, i) => (
@@ -706,7 +707,7 @@ const EOAttendance = () => {
                       <FileText className="w-12 h-12 text-blue-600" />
                     </div>
                   </div>
-                  
+
                   <div className="bg-white rounded-2xl p-6 border border-gray-100">
                     <div className="flex items-center justify-between">
                       <div>
@@ -767,7 +768,7 @@ const EOAttendance = () => {
                                 <Calendar className="w-4 h-4 mr-2 text-gray-400 flex-shrink-0" />
                                 <span className="truncate">{formatDate(event.tanggal)}</span>
                               </div>
-                              
+
                               <div className="flex items-center text-sm text-gray-600">
                                 <MapPin className="w-4 h-4 mr-2 text-gray-400 flex-shrink-0" />
                                 <span className="truncate">{event.lokasi}</span>
@@ -823,22 +824,20 @@ const EOAttendance = () => {
             <div className="flex gap-3">
               <button
                 onClick={toggleScanner}
-                className={`px-4 py-2 rounded-xl font-medium flex items-center gap-2 transition-colors ${
-                  scannerActive 
-                    ? 'bg-red-600 hover:bg-red-700 text-white' 
-                    : 'bg-blue-600 hover:bg-blue-700 text-white'
-                }`}
+                className={`px-4 py-2 rounded-xl font-medium flex items-center gap-2 transition-colors ${scannerActive
+                  ? 'bg-red-600 hover:bg-red-700 text-white'
+                  : 'bg-blue-600 hover:bg-blue-700 text-white'
+                  }`}
               >
                 {scannerActive ? <CameraOff className="w-4 h-4" /> : <Camera className="w-4 h-4" />}
                 {scannerActive ? 'Tutup Scanner' : 'Scanner QR'}
               </button>
               <button
                 onClick={toggleManualInput}
-                className={`px-4 py-2 rounded-xl font-medium flex items-center gap-2 transition-colors ${
-                  manualInputActive 
-                    ? 'bg-red-600 hover:bg-red-700 text-white' 
-                    : 'bg-green-600 hover:bg-green-700 text-white'
-                }`}
+                className={`px-4 py-2 rounded-xl font-medium flex items-center gap-2 transition-colors ${manualInputActive
+                  ? 'bg-red-600 hover:bg-red-700 text-white'
+                  : 'bg-green-600 hover:bg-green-700 text-white'
+                  }`}
               >
                 <UserCheck className="w-4 h-4" />
                 {manualInputActive ? 'Tutup Input' : 'Input Manual'}
@@ -917,7 +916,7 @@ const EOAttendance = () => {
             let filteredParticipants = participants || [];
 
             if (searchTerm) {
-              filteredParticipants = filteredParticipants.filter(p => 
+              filteredParticipants = filteredParticipants.filter(p =>
                 p.nama_lengkap?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 p.email?.toLowerCase().includes(searchTerm.toLowerCase())
               );
@@ -937,8 +936,8 @@ const EOAttendance = () => {
 
             // Check HTTPS for warning
             const isHttps = window.location.protocol === 'https:';
-            const isLocalhost = window.location.hostname === 'localhost' || 
-                               window.location.hostname === '127.0.0.1';
+            const isLocalhost = window.location.hostname === 'localhost' ||
+              window.location.hostname === '127.0.0.1';
             const showHttpsWarning = !isHttps && !isLocalhost;
 
             return (
@@ -980,13 +979,13 @@ const EOAttendance = () => {
                         Tutup
                       </button>
                     </div>
-                    
+
                     <div className="max-w-md mx-auto">
                       {/* Scanner Container - Always rendered for ref */}
                       <div className="relative min-h-[300px]">
                         {/* Scanner Element - Always rendered and visible */}
-                        <div 
-                          id="qr-scanner" 
+                        <div
+                          id="qr-scanner"
                           ref={scannerRef}
                           className="border rounded min-h-[300px]"
                         ></div>
@@ -1045,7 +1044,7 @@ const EOAttendance = () => {
                           </div>
                         )}
                       </div>
-                      
+
                       {/* Instructions - Simpel */}
                       {!scannerLoading && !scannerError && (
                         <div className="mt-4 text-center">
@@ -1091,7 +1090,7 @@ const EOAttendance = () => {
                             autoFocus
                           />
                         </div>
-                        
+
                         <button
                           type="submit"
                           disabled={!manualToken.trim() || manualToken.length < 10}
@@ -1100,7 +1099,7 @@ const EOAttendance = () => {
                           {manualToken.length < 10 ? `${10 - manualToken.length} digit lagi` : 'Catat Kehadiran'}
                         </button>
                       </form>
-                      
+
                       <div className="mt-4 text-center">
                         <p className="text-xs text-gray-500">
                           Event: {selectedEvent.judul}
@@ -1188,10 +1187,10 @@ const EOAttendance = () => {
                               index + 1,
                               participant.nama_lengkap || '-',
                               participant.email || '-',
-                              participant.status === 'attended' ? 'Hadir' : 
-                              participant.status === 'confirmed' ? 'Terdaftar' : 'Dibatalkan',
+                              participant.status === 'attended' ? 'Hadir' :
+                                participant.status === 'confirmed' ? 'Terdaftar' : 'Dibatalkan',
                               new Date(participant.createdAt).toLocaleDateString('id-ID'),
-                              participant.attended_at ? 
+                              participant.attended_at ?
                                 new Date(participant.attended_at).toLocaleString('id-ID') : '-'
                             ])
                           ].map(row => row.join(',')).join('\n');
@@ -1230,13 +1229,13 @@ const EOAttendance = () => {
                       {filteredParticipants.length} dari {participants?.length || 0} peserta
                     </p>
                   </div>
-                  
+
                   {filteredParticipants.length === 0 ? (
                     <div className="text-center py-12">
                       <AlertCircle className="w-12 h-12 text-gray-400 mx-auto mb-4" />
                       <h3 className="text-lg font-medium text-gray-900 mb-2">Tidak ada peserta</h3>
                       <p className="text-gray-600">
-                        {participants?.length === 0 
+                        {participants?.length === 0
                           ? 'Belum ada peserta yang mendaftar untuk event ini'
                           : 'Tidak ada peserta yang sesuai dengan filter yang dipilih'
                         }
@@ -1294,7 +1293,7 @@ const EOAttendance = () => {
                                 {new Date(participant.createdAt).toLocaleDateString('id-ID')}
                               </td>
                               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                                {participant.attended_at 
+                                {participant.attended_at
                                   ? new Date(participant.attended_at).toLocaleString('id-ID')
                                   : '-'
                                 }

@@ -1,64 +1,13 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
 
 const Footer = () => {
-  const [phoneNumber, setPhoneNumber] = useState('');
-
-  const handleSendLink = () => {
-    if (phoneNumber) {
-      alert(`Link sent to ${phoneNumber}`);
-      setPhoneNumber('');
-    }
-  };
-
   return (
     <footer className="bg-white border-t border-gray-200">
       {/* Main Footer */}
       <div className="py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
-            
-            {/* Download the App */}
-            <div>
-              <h4 className="text-lg font-bold text-gray-900 mb-6">Download the App</h4>
-              <div className="space-y-4">
-                <div className="relative">
-                  <input
-                    type="tel"
-                    placeholder="Enter phone number to send a link"
-                    value={phoneNumber}
-                    onChange={(e) => setPhoneNumber(e.target.value)}
-                    className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-gray-900 focus:border-transparent"
-                  />
-                  <button
-                    onClick={handleSendLink}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-900 hover:text-gray-700"
-                  >
-                    <ArrowRight className="w-5 h-5" />
-                  </button>
-                </div>
-                <p className="text-xs text-gray-500">Message and data rates may apply</p>
-                
-                {/* App Store Buttons */}
-                <div className="flex space-x-3 pt-2">
-                  <a href="#" className="block">
-                    <img 
-                      src="https://tools.applemediaservices.com/api/badges/download-on-the-app-store/black/en-us?size=250x83" 
-                      alt="Download on App Store" 
-                      className="h-10"
-                    />
-                  </a>
-                  <a href="#" className="block">
-                    <img 
-                      src="https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg" 
-                      alt="Get it on Google Play" 
-                      className="h-10"
-                    />
-                  </a>
-                </div>
-              </div>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
 
             {/* Resources */}
             <div>
@@ -66,32 +15,17 @@ const Footer = () => {
               <ul className="space-y-3">
                 <li>
                   <Link to="/about" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
-                    About
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/pricing" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
-                    Press
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/contact" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
-                    Jobs
+                    About Us
                   </Link>
                 </li>
                 <li>
                   <Link to="/events" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
-                    Inclusion
+                    Browse Events
                   </Link>
                 </li>
                 <li>
-                  <Link to="/about" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
-                    Digital Accessibility
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/contact" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
-                    Evoria Blog
+                  <Link to="/pricing" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
+                    Pricing Plans
                   </Link>
                 </li>
                 <li>
@@ -100,18 +34,8 @@ const Footer = () => {
                   </Link>
                 </li>
                 <li>
-                  <Link to="/events" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
-                    Sell on Evoria
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/pricing" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
-                    Evoria Enterprise
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/about" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
-                    Evoria Creators
+                  <Link to="/register?organizer=true" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
+                    Become an Organizer
                   </Link>
                 </li>
               </ul>
@@ -122,22 +46,22 @@ const Footer = () => {
               <h4 className="text-lg font-bold text-gray-900 mb-6">Social</h4>
               <ul className="space-y-3">
                 <li>
-                  <a href="#" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
+                  <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
                     Twitter
                   </a>
                 </li>
                 <li>
-                  <a href="#" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
+                  <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
                     Facebook
                   </a>
                 </li>
                 <li>
-                  <a href="#" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
+                  <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
                     Instagram
                   </a>
                 </li>
                 <li>
-                  <a href="#" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
+                  <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
                     TikTok
                   </a>
                 </li>
@@ -146,16 +70,26 @@ const Footer = () => {
 
             {/* Developers */}
             <div>
-              <h4 className="text-lg font-bold text-gray-900 mb-6">Developers</h4>
+              <h4 className="text-lg font-bold text-gray-900 mb-6">Quick Links</h4>
               <ul className="space-y-3">
                 <li>
-                  <Link to="/about" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
-                    Platform
+                  <Link to="/terms" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
+                    Terms of Service
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/privacy" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
+                    Privacy Policy
                   </Link>
                 </li>
                 <li>
                   <Link to="/contact" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
-                    Developer Blog
+                    Contact Us
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/sitemap" className="text-gray-600 hover:text-gray-900 transition-colors text-sm">
+                    Sitemap
                   </Link>
                 </li>
               </ul>
@@ -177,21 +111,14 @@ const Footer = () => {
 
             {/* Links */}
             <div className="flex items-center space-x-6 text-sm text-gray-600">
-              <span className="flex items-center space-x-1">
-                <span>🇺🇸</span>
-                <span>USD</span>
-              </span>
-              <Link to="/privacy" className="hover:text-gray-900 transition-colors">
-                Your privacy choices
-              </Link>
               <Link to="/terms" className="hover:text-gray-900 transition-colors">
                 Terms
               </Link>
               <Link to="/privacy" className="hover:text-gray-900 transition-colors">
                 Privacy
               </Link>
-              <Link to="/sitemap" className="hover:text-gray-900 transition-colors">
-                Site map
+              <Link to="/contact" className="hover:text-gray-900 transition-colors">
+                Contact
               </Link>
             </div>
           </div>

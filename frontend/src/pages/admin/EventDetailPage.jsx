@@ -22,13 +22,16 @@ const EventDetailPage = () => {
           'Authorization': `Bearer ${adminToken}`
         }
       });
-      
+
       const data = await response.json();
-      
+
       if (data.success) {
-        setEvent(data.event);
+        const eventData = data.data || data.event; // Handle both response formats
+        console.log('Fetched event detail:', eventData);
+        setEvent(eventData);
       } else {
-        alert('Event tidak ditemukan');
+        console.error('Failed to fetch event:', data.message);
+        alert(data.message || 'Event tidak ditemukan');
         navigate('/admin/events');
       }
     } catch (error) {
@@ -49,7 +52,7 @@ const EventDetailPage = () => {
         }
       });
       const data = await response.json();
-      
+
       if (data.success) {
         const participants = data.participants.map(p => ({
           'Nama': p.user.name,
@@ -60,18 +63,18 @@ const EventDetailPage = () => {
           'Tanggal Daftar': new Date(p.registrationDate).toLocaleDateString('id-ID'),
           'Status Kehadiran': p.attendanceStatus
         }));
-        
+
         const worksheet = XLSX.utils.json_to_sheet(participants);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, 'Participants');
-        
+
         const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
         const blob = new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
         saveAs(blob, `peserta-${event.title.replace(/\s+/g, '-').toLowerCase()}.xlsx`);
       } else {
         alert('Gagal mengambil data peserta');
       }
-      
+
     } catch (error) {
       console.error('Error exporting participants:', error);
       alert('Gagal mengekspor data peserta. Silakan coba lagi.');
@@ -80,7 +83,7 @@ const EventDetailPage = () => {
 
   const deleteEvent = async () => {
     if (!confirm('Apakah Anda yakin ingin menghapus event ini?')) return;
-    
+
     try {
       const adminToken = localStorage.getItem('adminToken');
       const response = await fetch(`http://localhost:3000/admin/events/${id}`, {
@@ -89,9 +92,9 @@ const EventDetailPage = () => {
           'Authorization': `Bearer ${adminToken}`
         }
       });
-      
+
       const data = await response.json();
-      
+
       if (data.success) {
         alert('Event berhasil dihapus');
         navigate('/admin/events');
@@ -122,10 +125,10 @@ const EventDetailPage = () => {
 
   const getEventStatus = () => {
     if (!event) return { status: 'unknown', label: 'Unknown', color: 'bg-gray-100 text-gray-800' };
-    
+
     const now = new Date();
     const eventDateTime = new Date(`${event.date}T${event.time}`);
-    
+
     if (now >= eventDateTime) {
       return { status: 'completed', label: 'Selesai', color: 'bg-gray-100 text-gray-800' };
     } else {
@@ -200,7 +203,7 @@ const EventDetailPage = () => {
                   </div>
                 </div>
               </div>
-              
+
               {/* Action Buttons */}
               <div className="flex items-center space-x-3">
                 <button
@@ -210,7 +213,7 @@ const EventDetailPage = () => {
                   <FileSpreadsheet className="h-4 w-4 mr-2" />
                   Export Peserta
                 </button>
-                
+
                 <button
                   onClick={() => navigate(`/admin/events/${event.id}/edit`)}
                   className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
@@ -218,7 +221,7 @@ const EventDetailPage = () => {
                   <Edit className="h-4 w-4 mr-2" />
                   Edit Event
                 </button>
-                
+
                 <button
                   onClick={deleteEvent}
                   className="flex items-center px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
@@ -263,7 +266,7 @@ const EventDetailPage = () => {
             {/* Event Details */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
               <h2 className="text-lg font-semibold text-gray-900 mb-4">Detail Event</h2>
-              
+
               <div className="space-y-4">
                 <div className="flex items-start">
                   <Calendar className="h-5 w-5 text-blue-600 mr-3 mt-0.5" />
@@ -306,21 +309,21 @@ const EventDetailPage = () => {
                 <Users className="h-5 w-5 text-green-600 mr-2" />
                 <h2 className="text-lg font-semibold text-gray-900">Peserta</h2>
               </div>
-              
+
               <div className="text-center">
                 <div className="text-3xl font-bold text-gray-900 mb-2">
                   {event.registeredCount}/{event.maxParticipants}
                 </div>
                 <p className="text-sm text-gray-600 mb-4">peserta terdaftar</p>
-                
+
                 {/* Progress Bar */}
                 <div className="w-full bg-gray-200 rounded-full h-3 mb-4">
-                  <div 
+                  <div
                     className="bg-green-600 h-3 rounded-full transition-all duration-300"
                     style={{ width: `${Math.min((event.registeredCount / event.maxParticipants) * 100, 100)}%` }}
                   ></div>
                 </div>
-                
+
                 <p className="text-xs text-gray-500">
                   {Math.round((event.registeredCount / event.maxParticipants) * 100)}% kapasitas terisi
                 </p>
@@ -330,7 +333,7 @@ const EventDetailPage = () => {
             {/* Event Info */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
               <h2 className="text-lg font-semibold text-gray-900 mb-4">Informasi Tambahan</h2>
-              
+
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between">
                   <span className="text-gray-600">Dibuat:</span>

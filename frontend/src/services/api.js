@@ -34,42 +34,56 @@ api.interceptors.response.use(
         // Handle 401 Unauthorized - Auto logout
         if (error.response?.status === 401) {
             // Don't auto-logout for login attempts - let the login form handle the error
-            if (error.config?.url?.includes('/auth/login') || 
+            if (error.config?.url?.includes('/auth/login') ||
                 error.config?.url?.includes('/admin/login')) {
                 return Promise.reject(error);
             }
-            
+
+            // Check if it's a session expired error
+            const isSessionExpired = error.response?.data?.sessionExpired ||
+                error.response?.data?.code === 'TOKEN_EXPIRED' ||
+                error.response?.data?.code === 'NO_TOKEN';
+
             // Clear all auth data for other 401 errors (expired tokens, etc.)
             localStorage.removeItem('token');
             localStorage.removeItem('user');
             localStorage.removeItem('adminToken');
+            localStorage.removeItem('adminUser');
             sessionStorage.clear();
-            
-            // Redirect to appropriate login page
-            const currentPath = window.location.pathname;
-            if (currentPath.startsWith('/admin')) {
-                window.location.href = '/admin/login';
+
+            // Show appropriate message
+            if (isSessionExpired) {
+                // Let SessionManager handle the redirect and toast
+                window.dispatchEvent(new CustomEvent('sessionExpired', {
+                    detail: { message: error.response?.data?.message || 'Session expired' }
+                }));
             } else {
-                window.location.href = '/login';
+                // Redirect immediately for other auth errors
+                const currentPath = window.location.pathname;
+                if (currentPath.startsWith('/admin')) {
+                    window.location.href = '/login/admin';
+                } else {
+                    window.location.href = '/login';
+                }
             }
-            
+
             return Promise.reject(error);
         }
-        
+
         // Handle 403 Forbidden - Session expired
         if (error.response?.status === 403) {
             // Don't auto-logout for login attempts - let the login form handle the error
-            if (error.config?.url?.includes('/auth/login') || 
+            if (error.config?.url?.includes('/auth/login') ||
                 error.config?.url?.includes('/admin/login')) {
                 return Promise.reject(error);
             }
-            
+
             // Clear all auth data for other 403 errors (session expired, etc.)
             localStorage.removeItem('token');
             localStorage.removeItem('user');
             localStorage.removeItem('adminToken');
             sessionStorage.clear();
-            
+
             // Redirect to appropriate login page
             const currentPath = window.location.pathname;
             if (currentPath.startsWith('/admin')) {
@@ -77,10 +91,10 @@ api.interceptors.response.use(
             } else {
                 window.location.href = '/login';
             }
-            
+
             return Promise.reject(error);
         }
-        
+
         // Don't treat 400 Bad Request as errors for attendance checks - these are expected validation responses
         if (error.response?.status === 400 && error.config?.url?.includes('/attendance/check')) {
             // Return the error response as if it was successful, but mark it as validation
@@ -90,7 +104,7 @@ api.interceptors.response.use(
                 isValidation: true
             });
         }
-        
+
         return Promise.reject(error);
     }
 );
@@ -136,6 +150,26 @@ export const eventsAPI = {
     getTicketCategories: (eventId) => api.get(`/events/${eventId}/ticket-categories`),
     register: (eventId) => api.post(`/events/${eventId}/register`), // Auth required for registration
     unregister: (eventId) => api.delete(`/events/${eventId}/register`), // Auth required
+    // Payment endpoints
+    createPayment: (eventId) => api.post(`/payment/events/${eventId}/payment`),
+    registerFree: (eventId) => api.post(`/payment/events/${eventId}/register-free`),
+    checkPaymentStatus: (orderId) => api.get(`/payment/status/${orderId}`),
+};
+
+// Payment API
+export const paymentAPI = {
+    getUserPayments: () => api.get('/payment/my-payments'),
+    checkStatus: (orderId) => api.get(`/payment/status/${orderId}`),
+    simulatePayment: (orderId) => api.post(`/payment/simulate-payment/${orderId}`),
+};
+
+// Invoice API
+export const invoiceAPI = {
+    getUserInvoices: () => api.get('/payment/invoices'),
+    getById: (invoiceId) => api.get(`/payment/invoices/${invoiceId}`),
+    downloadPDF: (invoiceId) => api.get(`/payment/invoices/${invoiceId}/download`, {
+        responseType: 'blob'
+    }),
 };
 
 export default api;

@@ -21,14 +21,14 @@ const getDashboardData = async (req, res) => {
     // Helper function to get event status based on date
     const getEventStatus = (event) => {
       if (event.status_event === 'draft') return 'draft';
-      
+
       const today = new Date();
       const eventDate = new Date(event.tanggal);
-      
+
       // Set time to start of day for comparison
       today.setHours(0, 0, 0, 0);
       eventDate.setHours(0, 0, 0, 0);
-      
+
       if (eventDate < today) {
         return 'completed'; // Event sudah lewat
       } else if (eventDate.getTime() === today.getTime()) {
@@ -43,7 +43,7 @@ const getDashboardData = async (req, res) => {
     let activeEvents = 0;
     let completedEvents = 0;
     let ongoingEvents = 0;
-    
+
     events.forEach(event => {
       const status = getEventStatus(event);
       if (status === 'upcoming' && event.status_event === 'published') {
@@ -54,7 +54,7 @@ const getDashboardData = async (req, res) => {
         ongoingEvents++;
       }
     });
-    
+
     // Calculate total participants
     let totalParticipants = 0;
     events.forEach(event => {
@@ -239,6 +239,21 @@ const createEvent = async (req, res) => {
       });
     }
 
+    // Validate H-3 rule - Event can only be created minimum 3 days before event date
+    const eventDate = new Date(tanggal);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    eventDate.setHours(0, 0, 0, 0);
+    const diffTime = eventDate - today;
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+    if (diffDays < 3) {
+      return res.status(400).json({
+        success: false,
+        message: 'Event hanya dapat dibuat minimal H-3 (3 hari) sebelum tanggal pelaksanaan'
+      });
+    }
+
     // Get file paths if files were uploaded
     const flyer_url = req.files?.flyer ? `/uploads/flyers/${req.files.flyer[0].filename}` : null;
     const certificate_template = req.files?.certificate_template ? `/uploads/certificates/${req.files.certificate_template[0].filename}` : null;
@@ -338,9 +353,9 @@ const updateEvent = async (req, res) => {
 
     // Check if event belongs to organizer
     const event = await Event.findOne({
-      where: { 
+      where: {
         id: eventId,
-        created_by: organizerId 
+        created_by: organizerId
       }
     });
 
@@ -351,11 +366,28 @@ const updateEvent = async (req, res) => {
       });
     }
 
+    // Validate H-3 rule if date is being changed
+    if (updateData.tanggal) {
+      const newEventDate = new Date(updateData.tanggal);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      newEventDate.setHours(0, 0, 0, 0);
+      const diffTime = newEventDate - today;
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+      if (diffDays < 3) {
+        return res.status(400).json({
+          success: false,
+          message: 'Tanggal event harus minimal H-3 (3 hari) dari hari ini'
+        });
+      }
+    }
+
     // Handle file uploads
     if (req.files?.flyer) {
       updateData.flyer_url = `/uploads/flyers/${req.files.flyer[0].filename}`;
     }
-    
+
     if (req.files?.certificate_template) {
       updateData.sertifikat_template = `/uploads/certificates/${req.files.certificate_template[0].filename}`;
     }
@@ -415,9 +447,9 @@ const deleteEvent = async (req, res) => {
 
     // Check if event belongs to organizer
     const event = await Event.findOne({
-      where: { 
+      where: {
         id: eventId,
-        created_by: organizerId 
+        created_by: organizerId
       }
     });
 
@@ -434,9 +466,23 @@ const deleteEvent = async (req, res) => {
     });
 
     if (registrationCount > 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'Tidak dapat menghapus event yang sudah memiliki peserta'
+      // Allow deletion but with cascade delete - delete all related data first
+      console.log(`Deleting event ${eventId} with ${registrationCount} participants`);
+
+      // Delete related data in correct order
+      // 1. Delete certificates first
+      await sequelize.query(`DELETE FROM certificates_issued WHERE event_id = ?`, {
+        replacements: [eventId]
+      });
+
+      // 2. Delete daily attendances
+      await sequelize.query(`DELETE FROM DailyAttendances WHERE event_id = ?`, {
+        replacements: [eventId]
+      });
+
+      // 3. Delete event registrations
+      await EventRegistration.destroy({
+        where: { event_id: eventId }
       });
     }
 
@@ -550,7 +596,7 @@ const getParticipants = async (req, res) => {
         const name = p.participant.nama_lengkap || '';
         const email = p.participant.email || '';
         return name.toLowerCase().includes(search.toLowerCase()) ||
-               email.toLowerCase().includes(search.toLowerCase());
+          email.toLowerCase().includes(search.toLowerCase());
       });
     }
 
@@ -583,7 +629,7 @@ const getAnalytics = async (req, res) => {
     // Calculate date range
     const now = new Date();
     let startDate;
-    
+
     switch (timeRange) {
       case '1month':
         startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
@@ -621,11 +667,11 @@ const getAnalytics = async (req, res) => {
     const monthlyData = {};
     const monthlyGrowthData = {};
     const monthlyRevenueData = {};
-    
+
     // Initialize all months in the range with zero values
     const currentDate = new Date();
     const monthsToShow = [];
-    
+
     for (let i = 0; i < 12; i++) {
       const date = new Date(currentDate.getFullYear(), currentDate.getMonth() - i, 1);
       if (date >= startDate) {
@@ -637,12 +683,12 @@ const getAnalytics = async (req, res) => {
           fullDate: date,
           displayName: yearMonth
         });
-        
-        monthlyData[yearMonth] = { 
-          month: monthKey, 
+
+        monthlyData[yearMonth] = {
+          month: monthKey,
           year: date.getFullYear(),
           displayName: yearMonth,
-          events: 0, 
+          events: 0,
           participants: 0,
           revenue: 0,
           cumulativeEvents: 0,
@@ -651,13 +697,13 @@ const getAnalytics = async (req, res) => {
         };
       }
     }
-    
+
     // Fill with actual data
     events.forEach(event => {
       const eventDate = new Date(event.createdAt);
       const monthKey = months[eventDate.getMonth()];
       const yearMonth = `${monthKey} ${eventDate.getFullYear()}`;
-      
+
       if (monthlyData[yearMonth]) {
         monthlyData[yearMonth].events += 1;
         monthlyData[yearMonth].participants += event.registrations ? event.registrations.length : 0;
@@ -670,20 +716,20 @@ const getAnalytics = async (req, res) => {
     let cumulativeParticipants = 0;
     let cumulativeRevenue = 0;
     let previousParticipants = 0;
-    
+
     const monthlyEvents = Object.values(monthlyData)
       .sort((a, b) => a.year - b.year || months.indexOf(a.month) - months.indexOf(b.month))
       .map((monthData, index) => {
         cumulativeEvents += monthData.events;
         cumulativeParticipants += monthData.participants;
         cumulativeRevenue += monthData.revenue;
-        
-        const growthRate = previousParticipants > 0 
+
+        const growthRate = previousParticipants > 0
           ? Math.round(((monthData.participants - previousParticipants) / previousParticipants) * 100)
           : monthData.participants > 0 ? 100 : 0;
-        
+
         previousParticipants = monthData.participants;
-        
+
         return {
           ...monthData,
           cumulativeEvents,
@@ -720,9 +766,9 @@ const getAnalytics = async (req, res) => {
 
     // Calculate advanced stats
     const totalEvents = events.length;
-    const totalParticipants = events.reduce((sum, event) => 
+    const totalParticipants = events.reduce((sum, event) =>
       sum + (event.registrations ? event.registrations.length : 0), 0);
-    const totalRevenue = events.reduce((sum, event) => 
+    const totalRevenue = events.reduce((sum, event) =>
       sum + (parseFloat(event.biaya || 0) * (event.registrations ? event.registrations.length : 0)), 0);
     const avgParticipants = totalEvents > 0 ? Math.round(totalParticipants / totalEvents) : 0;
 
@@ -738,7 +784,7 @@ const getAnalytics = async (req, res) => {
     // Calculate growth rate (compare with previous period)
     const previousPeriodStart = new Date(startDate);
     previousPeriodStart.setMonth(previousPeriodStart.getMonth() - (now.getMonth() - startDate.getMonth()));
-    
+
     const previousEvents = await Event.findAll({
       where: {
         created_by: organizerId,
@@ -754,23 +800,25 @@ const getAnalytics = async (req, res) => {
       }]
     });
 
-    const previousPeriodParticipants = previousEvents.reduce((sum, event) => 
+    const previousPeriodParticipants = previousEvents.reduce((sum, event) =>
       sum + (event.registrations ? event.registrations.length : 0), 0);
-    
-    const growthRate = previousPeriodParticipants > 0 
+
+    const growthRate = previousPeriodParticipants > 0
       ? Math.round(((totalParticipants - previousPeriodParticipants) / previousPeriodParticipants) * 100)
       : totalParticipants > 0 ? 100 : 0;
 
     // Event status distribution
     const eventStatusData = [
       { name: 'Akan Datang', value: events.filter(e => new Date(e.tanggal) > now && e.status_event === 'published').length, color: '#10B981' },
-      { name: 'Berlangsung', value: events.filter(e => {
-        const eventDate = new Date(e.tanggal);
-        const todayDate = new Date(now);
-        eventDate.setHours(0, 0, 0, 0);
-        todayDate.setHours(0, 0, 0, 0);
-        return eventDate.getTime() === todayDate.getTime() && e.status_event === 'published';
-      }).length, color: '#3B82F6' },
+      {
+        name: 'Berlangsung', value: events.filter(e => {
+          const eventDate = new Date(e.tanggal);
+          const todayDate = new Date(now);
+          eventDate.setHours(0, 0, 0, 0);
+          todayDate.setHours(0, 0, 0, 0);
+          return eventDate.getTime() === todayDate.getTime() && e.status_event === 'published';
+        }).length, color: '#3B82F6'
+      },
       { name: 'Selesai', value: events.filter(e => new Date(e.tanggal) < now).length, color: '#6B7280' },
       { name: 'Draft', value: events.filter(e => e.status_event === 'draft').length, color: '#F59E0B' }
     ].filter(item => item.value > 0);
@@ -823,11 +871,11 @@ const getAnalytics = async (req, res) => {
           growthRate,
           satisfactionRate: 4.2, // This would come from feedback system
           // Additional insights
-          bestMonth: monthlyEvents.reduce((best, current) => 
+          bestMonth: monthlyEvents.reduce((best, current) =>
             current.participants > (best?.participants || 0) ? current : best, null),
           totalMonthsActive: monthlyEvents.filter(m => m.events > 0).length,
-          averageMonthlyRevenue: monthlyEvents.length > 0 
-            ? Math.round(totalRevenue / monthlyEvents.filter(m => m.events > 0).length) 
+          averageMonthlyRevenue: monthlyEvents.length > 0
+            ? Math.round(totalRevenue / monthlyEvents.filter(m => m.events > 0).length)
             : 0
         }
       }
@@ -851,7 +899,7 @@ const exportAnalytics = async (req, res) => {
     // Calculate date range
     const now = new Date();
     let startDate;
-    
+
     switch (timeRange) {
       case '1month':
         startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
@@ -890,7 +938,7 @@ const exportAnalytics = async (req, res) => {
       const registrations = event.registrations || [];
       const attendedCount = registrations.filter(reg => reg.attended_at).length;
       const revenue = parseFloat(event.biaya || 0) * registrations.length;
-      
+
       return {
         'Nama Event': event.judul,
         'Tanggal': new Date(event.tanggal).toLocaleDateString('id-ID'),
@@ -910,11 +958,11 @@ const exportAnalytics = async (req, res) => {
 
     // Summary statistics
     const totalEvents = events.length;
-    const totalParticipants = events.reduce((sum, event) => 
+    const totalParticipants = events.reduce((sum, event) =>
       sum + (event.registrations ? event.registrations.length : 0), 0);
-    const totalRevenue = events.reduce((sum, event) => 
+    const totalRevenue = events.reduce((sum, event) =>
       sum + (parseFloat(event.biaya || 0) * (event.registrations ? event.registrations.length : 0)), 0);
-    const totalAttended = events.reduce((sum, event) => 
+    const totalAttended = events.reduce((sum, event) =>
       sum + (event.registrations ? event.registrations.filter(reg => reg.attended_at).length : 0), 0);
 
     const summaryData = {
@@ -967,9 +1015,9 @@ const getEventParticipants = async (req, res) => {
 
     // Check if event belongs to organizer
     const event = await Event.findOne({
-      where: { 
+      where: {
         id: eventId,
-        created_by: organizerId 
+        created_by: organizerId
       }
     });
 
@@ -1043,9 +1091,9 @@ const scanAttendance = async (req, res) => {
 
     // Check if event belongs to organizer
     const event = await Event.findOne({
-      where: { 
+      where: {
         id: event_id,
-        created_by: organizerId 
+        created_by: organizerId
       }
     });
 
@@ -1058,7 +1106,7 @@ const scanAttendance = async (req, res) => {
 
     // Find participant by attendance token and event
     const participant = await EventRegistration.findOne({
-      where: { 
+      where: {
         attendance_token: attendance_token,
         event_id: event_id
       }

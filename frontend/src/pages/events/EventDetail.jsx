@@ -27,12 +27,12 @@ const EventDetail = () => {
   const fetchRelatedEvents = useCallback(async (kategori) => {
     try {
       setLoadingRelated(true);
-      
+
       // Get all events first
       const response = await eventsAPI.getAll();
-      
+
       let allEvents = [];
-      
+
       // Handle backend response structure: response.data.data.events
       if (response.data.success && response.data.data && response.data.data.events) {
         allEvents = response.data.data.events;
@@ -44,21 +44,21 @@ const EventDetail = () => {
         setRelatedEvents([]);
         return;
       }
-      
+
       // Filter by category and exclude current event
       let filtered = allEvents.filter(event => {
         return event.kategori === kategori && event.id !== parseInt(id);
       });
-      
+
       // If no events in same category, show other recent events (excluding current)
       if (filtered.length === 0) {
         filtered = allEvents.filter(event => event.id !== parseInt(id));
       }
-      
+
       // Take only first 6 events
       const limitedEvents = filtered.slice(0, 6);
       setRelatedEvents(limitedEvents);
-      
+
     } catch (error) {
       console.error('Error fetching related events:', error);
       setRelatedEvents([]);
@@ -102,16 +102,16 @@ const EventDetail = () => {
       const response = await eventsAPI.getById(id);
       // Set registration status from response
       setIsRegistered(response.data.isRegistered || false);
-      
+
       // Set event category to trigger related events fetch
       setEventCategory(response.data.kategori);
-      
+
       // Check bookmark status if user is logged in AND has valid token
       const token = localStorage.getItem('token');
       if (user && token) {
         await checkBookmarkStatus();
       }
-      
+
       return response.data;
     } catch (error) {
       toast.error('Gagal memuat detail event');
@@ -123,19 +123,19 @@ const EventDetail = () => {
   const checkBookmarkStatus = async () => {
     try {
       const token = localStorage.getItem('token');
-      
+
       // Skip if no token (user not logged in)
       if (!token) {
         setIsBookmarked(false);
         return;
       }
-      
+
       const response = await fetch(`/api/bookmarks/${id}/check`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
       });
-      
+
       if (response.ok) {
         const data = await response.json();
         setIsBookmarked(data.bookmarked);
@@ -271,7 +271,7 @@ const EventDetail = () => {
         delay={800}
       >
         {(event) => (
-          <EventDetailContent 
+          <EventDetailContent
             event={event}
             isRegistering={isRegistering}
             isRegistered={isRegistered}
@@ -295,17 +295,17 @@ const EventDetail = () => {
       </LazyWrapper>
 
       {/* Profile Completion Popup */}
-      <ProfileCompletionPopup 
-        isOpen={showProfilePopup} 
+      <ProfileCompletionPopup
+        isOpen={showProfilePopup}
         onClose={handleProfilePopupClose}
       />
     </>
   );
 };
 
-const EventDetailContent = ({ 
-  event, 
-  isRegistering, 
+const EventDetailContent = ({
+  event,
+  isRegistering,
   isRegistered,
   isBookmarked,
   handleToggleBookmark,
@@ -316,13 +316,34 @@ const EventDetailContent = ({
   handleRegisterClick,
   handleCancelClick,
   handleConfirmCancel,
-  handleRegister, 
-  navigate, 
-  formatDate, 
+  handleRegister,
+  navigate,
+  formatDate,
   formatTime,
   relatedEvents,
   loadingRelated
 }) => {
+  // Check if event has ended
+  const isEventEnded = () => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    let eventEndDate;
+
+    if (event.tanggal_selesai) {
+      eventEndDate = new Date(event.tanggal_selesai);
+    } else if (event.durasi_hari && event.durasi_hari > 1) {
+      eventEndDate = new Date(event.tanggal);
+      eventEndDate.setDate(eventEndDate.getDate() + event.durasi_hari - 1);
+    } else {
+      eventEndDate = new Date(event.tanggal);
+    }
+
+    eventEndDate.setHours(23, 59, 59, 999);
+    return today > eventEndDate;
+  };
+
+  const hasEnded = isEventEnded();
   return (
     <div className="min-h-screen bg-white">
       {/* Navigation Bar */}
@@ -375,13 +396,12 @@ const EventDetailContent = ({
               {/* Action Buttons - Top Right */}
               <div className="absolute top-4 right-4 z-20">
                 <div className="flex items-center space-x-3">
-                  <button 
+                  <button
                     onClick={handleToggleBookmark}
-                    className={`p-3 backdrop-blur-sm rounded-full transition-all duration-300 border ${
-                      isBookmarked 
-                        ? 'bg-blue-500/90 text-white border-blue-500 hover:bg-blue-600' 
-                        : 'bg-black/30 text-white border-white/20 hover:bg-black/50'
-                    }`}
+                    className={`p-3 backdrop-blur-sm rounded-full transition-all duration-300 border ${isBookmarked
+                      ? 'bg-blue-500/90 text-white border-blue-500 hover:bg-blue-600'
+                      : 'bg-black/30 text-white border-white/20 hover:bg-black/50'
+                      }`}
                     title={isBookmarked ? 'Hapus dari bookmark' : 'Tambah ke bookmark'}
                   >
                     <Bookmark className={`w-5 h-5 ${isBookmarked ? 'fill-current' : ''}`} />
@@ -426,25 +446,32 @@ const EventDetailContent = ({
                           </button>
                         </div>
 
-                        <button
-                          onClick={handleRegisterClick}
-                          disabled={isRegistering || isRegistered || (event.participantCount >= (event.kuota || event.kapasitas_peserta) && !isRegistered)}
-                          className={`w-full font-semibold py-3 rounded-lg transition-all duration-300 mb-3 flex items-center justify-center ${isRegistered
-                              ? 'bg-green-600 text-white cursor-not-allowed'
-                              : event.participantCount >= (event.kuota || event.kapasitas_peserta)
-                                ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                                : 'bg-purple-600 text-white hover:bg-purple-700'
-                            }`}
-                        >
-                          {isRegistering ? 'Mendaftar...' : isRegistered ? (
-                            <>
-                              <CheckCircle className="w-5 h-5 mr-2" />
-                              Terdaftar
-                            </>
-                          ) : 'Daftar'}
-                        </button>
+                        {hasEnded ? (
+                          <div className="w-full bg-red-50 border-2 border-red-200 text-red-700 font-semibold py-3 px-4 rounded-lg mb-3 flex items-center justify-center">
+                            <AlertTriangle className="w-5 h-5 mr-2" />
+                            Event Telah Berakhir
+                          </div>
+                        ) : (
+                          <button
+                            onClick={handleRegisterClick}
+                            disabled={isRegistering || isRegistered || (event.participantCount >= (event.kuota || event.kapasitas_peserta) && !isRegistered)}
+                            className={`w-full font-semibold py-3 rounded-lg transition-all duration-300 mb-3 flex items-center justify-center ${isRegistered
+                                ? 'bg-green-600 text-white cursor-not-allowed'
+                                : event.participantCount >= (event.kuota || event.kapasitas_peserta)
+                                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                                  : 'bg-purple-600 text-white hover:bg-purple-700'
+                              }`}
+                          >
+                            {isRegistering ? 'Mendaftar...' : isRegistered ? (
+                              <>
+                                <CheckCircle className="w-5 h-5 mr-2" />
+                                Terdaftar
+                              </>
+                            ) : 'Daftar'}
+                          </button>
+                        )}
 
-                        {isRegistered && (
+                        {isRegistered && !hasEnded && (
                           <button
                             onClick={handleCancelClick}
                             disabled={isRegistering}
@@ -600,7 +627,7 @@ const EventDetailContent = ({
           ) : relatedEvents.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {relatedEvents.map((relatedEvent) => (
-                <EventCard 
+                <EventCard
                   key={relatedEvent.id}
                   event={relatedEvent}
                   variant="light"
@@ -703,12 +730,12 @@ const EventDetailContent = ({
 
       {/* Cancel Confirmation Modal */}
       {showCancelModal && (
-        <div 
-          style={{ 
-            position: 'fixed', 
-            top: 0, 
-            left: 0, 
-            right: 0, 
+        <div
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
             bottom: 0,
             width: '100vw',
             height: '100vh',
@@ -723,8 +750,8 @@ const EventDetailContent = ({
           }}
           onClick={() => setShowCancelModal(false)}
         >
-          <div 
-            style={{ 
+          <div
+            style={{
               position: 'relative',
               zIndex: 1000000,
               maxWidth: '448px',
@@ -738,7 +765,7 @@ const EventDetailContent = ({
           >
             <div style={{ padding: '24px' }}>
               <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-                <div style={{ 
+                <div style={{
                   margin: '0 auto 16px',
                   display: 'flex',
                   alignItems: 'center',
@@ -750,7 +777,7 @@ const EventDetailContent = ({
                 }}>
                   <AlertTriangle style={{ height: '24px', width: '24px', color: '#111827' }} />
                 </div>
-                <h3 style={{ 
+                <h3 style={{
                   fontSize: '20px',
                   fontWeight: '600',
                   color: '#111827',
@@ -758,7 +785,7 @@ const EventDetailContent = ({
                 }}>
                   Batalkan Pendaftaran?
                 </h3>
-                <p style={{ 
+                <p style={{
                   fontSize: '14px',
                   color: '#6b7280'
                 }}>

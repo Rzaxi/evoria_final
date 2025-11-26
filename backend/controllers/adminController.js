@@ -8,9 +8,9 @@ const adminLogin = async (req, res) => {
   try {
     console.log('Request body:', req.body);
     console.log('Request headers:', req.headers);
-    
+
     const { username, password } = req.body;
-    
+
     console.log('Admin login attempt:', { username, password: password ? 'provided' : 'missing' });
 
     if (!username || !password) {
@@ -25,13 +25,13 @@ const adminLogin = async (req, res) => {
     if (username === 'admin' && password === 'admin123') {
       console.log('Using hardcoded admin credentials');
       const token = jwt.sign(
-        { 
-          id: 1, 
-          username: 'admin', 
-          role: 'admin' 
+        {
+          id: 1,
+          username: 'admin',
+          role: 'admin'
         },
         process.env.JWT_SECRET || 'your-secret-key',
-        { expiresIn: '1h' }
+        { expiresIn: '5m' }
       );
 
       return res.json({
@@ -50,11 +50,11 @@ const adminLogin = async (req, res) => {
     console.log('Hardcoded credentials not matched, checking database...');
 
     // Check if admin user exists in database
-    const admin = await User.findOne({ 
-      where: { 
+    const admin = await User.findOne({
+      where: {
         username,
-        role: 'admin' 
-      } 
+        role: 'admin'
+      }
     });
 
     if (!admin) {
@@ -74,13 +74,13 @@ const adminLogin = async (req, res) => {
     }
 
     const token = jwt.sign(
-      { 
-        id: admin.id, 
-        username: admin.username, 
-        role: admin.role 
+      {
+        id: admin.id,
+        username: admin.username,
+        role: admin.role
       },
       process.env.JWT_SECRET,
-      { expiresIn: '1h' }
+      { expiresIn: '5m' }
     );
 
     res.json({
@@ -111,19 +111,19 @@ const getDashboardOverview = async (req, res) => {
     const totalParticipants = await EventRegistration.count({
       where: { status: 'confirmed' }
     });
-    
+
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    
+
     // Debug: Log current date and check events
     console.log('Today:', today);
-    
+
     const allEvents = await Event.findAll({
       attributes: ['id', 'judul', 'tanggal', 'tanggal_selesai'],
       raw: true
     });
     console.log('All events:', allEvents);
-    
+
     const activeEvents = await Event.count({
       where: {
         [Op.or]: [
@@ -140,7 +140,7 @@ const getDashboardOverview = async (req, res) => {
         ]
       }
     });
-    
+
     console.log('Active events count:', activeEvents);
 
     const completedEvents = await Event.count({
@@ -202,8 +202,8 @@ const getMonthlyEventsStats = async (req, res) => {
         }
       });
 
-      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
-                         'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
       monthlyStats.push({
         month: monthNames[month - 1],
@@ -244,8 +244,8 @@ const getMonthlyParticipantsStats = async (req, res) => {
         }
       });
 
-      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
-                         'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
       monthlyStats.push({
         month: monthNames[month - 1],
@@ -312,17 +312,31 @@ const getTopEventsStats = async (req, res) => {
 // Get All Users for User Management
 const getAllUsers = async (req, res) => {
   try {
+    console.log('=== ADMIN GET ALL USERS ===');
+
+    // Get ALL users (admin can see everyone)
     const users = await User.findAll({
-      where: {
-        role: 'peserta'
-      },
-      attributes: ['id', 'nama_lengkap', 'email', 'no_handphone', 'alamat', 'pendidikan_terakhir', 'is_verified', 'createdAt'],
+      attributes: ['id', 'nama_lengkap', 'email', 'no_handphone', 'alamat', 'pendidikan_terakhir', 'is_verified', 'role', 'createdAt', 'updatedAt'],
       order: [['createdAt', 'DESC']]
     });
 
+    // Calculate statistics
+    const stats = {
+      total: users.length,
+      verified: users.filter(u => u.is_verified).length,
+      unverified: users.filter(u => !u.is_verified).length,
+      admins: users.filter(u => u.role === 'admin').length,
+      participants: users.filter(u => u.role === 'user' || u.role === 'peserta').length,
+      eventOrganizers: users.filter(u => u.role === 'event_organizer_basic' || u.role === 'event_organizer_pro').length
+    };
+
+    console.log(`Found ${users.length} total users`);
+    console.log('User stats:', stats);
+
     res.json({
       success: true,
-      data: users
+      data: users,
+      stats: stats
     });
 
   } catch (error) {
@@ -341,7 +355,7 @@ const getAllRegistrations = async (req, res) => {
     console.log('Request URL:', req.originalUrl);
     console.log('Request method:', req.method);
     console.log('=== getAllRegistrations START ===');
-    
+
     // Simplified query - just get basic registration data first
     const registrations = await EventRegistration.findAll({
       attributes: ['id', 'user_id', 'event_id', 'status', 'createdAt'],

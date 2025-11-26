@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { 
-  Calendar, 
-  MapPin, 
-  Users, 
+import {
+  Calendar,
+  MapPin,
+  Users,
   DollarSign,
-  Video, 
-  Laptop, 
-  GraduationCap, 
-  Music, 
-  Trophy, 
-  MoreHorizontal 
+  Video,
+  Laptop,
+  GraduationCap,
+  Music,
+  Trophy,
+  MoreHorizontal,
+  AlertTriangle
 } from 'lucide-react';
 
 const EventCard = ({ event, featured = false, variant = 'light' }) => {
@@ -21,19 +22,21 @@ const EventCard = ({ event, featured = false, variant = 'light' }) => {
     return null;
   }
 
-  const { 
-    id, 
-    judul, 
-    tanggal, 
-    lokasi, 
-    flyer_url, 
-    deskripsi, 
-    status, 
-    waktu_mulai, 
+  const {
+    id,
+    judul,
+    tanggal,
+    lokasi,
+    flyer_url,
+    deskripsi,
+    status,
+    waktu_mulai,
     participantCount,
     kategori,
     kapasitas_peserta,
-    biaya
+    biaya,
+    tanggal_selesai,
+    durasi_hari
   } = event;
 
   const formatDate = (dateString) => {
@@ -74,6 +77,28 @@ const EventCard = ({ event, featured = false, variant = 'light' }) => {
   const categoryInfo = getCategoryInfo(kategori);
   const CategoryIcon = categoryInfo.icon;
 
+  // Check if event has ended
+  const isEventEnded = () => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    let eventEndDate;
+
+    if (tanggal_selesai) {
+      eventEndDate = new Date(tanggal_selesai);
+    } else if (durasi_hari && durasi_hari > 1) {
+      eventEndDate = new Date(tanggal);
+      eventEndDate.setDate(eventEndDate.getDate() + durasi_hari - 1);
+    } else {
+      eventEndDate = new Date(tanggal);
+    }
+
+    eventEndDate.setHours(23, 59, 59, 999);
+    return today > eventEndDate;
+  };
+
+  const hasEnded = isEventEnded();
+
   // Determine card styling based on variant
   const isDark = variant === 'dark';
   const cardBg = isDark ? 'bg-gray-900' : 'bg-white';
@@ -89,10 +114,18 @@ const EventCard = ({ event, featured = false, variant = 'light' }) => {
 
   return (
     <Link to={`/events/${id}`} className="block group">
-      <div className="bg-white rounded-2xl border border-gray-300 hover:border-gray-400 transition-all duration-300 overflow-hidden flex flex-col transform hover:scale-[1.02]" 
-           style={{ height: '450px' }}>
+      <div className="bg-white rounded-2xl border border-gray-300 hover:border-gray-400 transition-all duration-300 overflow-hidden flex flex-col transform hover:scale-[1.02]"
+        style={{ height: '450px' }}>
         {/* Header Section - FOTO LEBIH BESAR */}
         <div className="relative overflow-hidden bg-gray-200" style={{ height: '280px' }}>
+          {/* Event Ended Badge */}
+          {hasEnded && (
+            <div className="absolute top-4 left-4 z-10 bg-red-600 text-white px-4 py-2 rounded-lg font-semibold text-sm shadow-lg flex items-center space-x-2">
+              <AlertTriangle className="w-4 h-4" />
+              <span>Event Berakhir</span>
+            </div>
+          )}
+
           {/* Gambar dengan penanganan error CORB yang efisien */}
           {flyer_url && !imageError ? (
             <>
@@ -103,8 +136,8 @@ const EventCard = ({ event, featured = false, variant = 'light' }) => {
                 </div>
               )}
               {/* Gambar utama dengan proteksi CORB */}
-              <img 
-                src={flyer_url} 
+              <img
+                src={flyer_url}
                 alt={judul}
                 className={`w-full h-full object-cover transition-opacity duration-300 ${imageLoading ? 'opacity-0' : 'opacity-100'}`}
                 onLoad={() => setImageLoading(false)}
@@ -135,8 +168,8 @@ const EventCard = ({ event, featured = false, variant = 'light' }) => {
 
           {/* Title - Hanya judul tanpa deskripsi */}
           <div className="mb-4">
-            <h3 className="text-gray-900 text-base font-bold leading-tight line-clamp-3" 
-                style={{ minHeight: '48px', maxHeight: '72px', overflow: 'hidden' }}>
+            <h3 className="text-gray-900 text-base font-bold leading-tight line-clamp-3"
+              style={{ minHeight: '48px', maxHeight: '72px', overflow: 'hidden' }}>
               {judul}
             </h3>
           </div>

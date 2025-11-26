@@ -2,17 +2,26 @@ const express = require('express');
 const router = express.Router();
 const multer = require('multer');
 const path = require('path');
+const fs = require('fs');
 const organizerController = require('../controllers/organizerController');
 const { authenticateToken } = require('../middleware/auth');
 
 // Configure multer for file upload
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
+    let uploadPath;
     if (file.fieldname === 'flyer') {
-      cb(null, 'uploads/flyers/');
+      uploadPath = path.join(__dirname, '../public/uploads/flyers');
     } else if (file.fieldname === 'certificate_template') {
-      cb(null, 'uploads/certificates/');
+      uploadPath = path.join(__dirname, '../public/uploads/certificates');
     }
+
+    // Create directory if it doesn't exist
+    if (!fs.existsSync(uploadPath)) {
+      fs.mkdirSync(uploadPath, { recursive: true });
+    }
+
+    cb(null, uploadPath);
   },
   filename: function (req, file, cb) {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
@@ -20,14 +29,14 @@ const storage = multer.diskStorage({
   }
 });
 
-const upload = multer({ 
+const upload = multer({
   storage: storage,
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB max
   fileFilter: function (req, file, cb) {
     const allowedTypes = /jpeg|jpg|png|gif/;
     const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
     const mimetype = allowedTypes.test(file.mimetype);
-    
+
     if (mimetype && extname) {
       return cb(null, true);
     } else {
@@ -43,7 +52,7 @@ const checkOrganizerRole = (req, res, next) => {
   console.log('User Role:', req.user?.role);
   console.log('User Email:', req.user?.email);
   console.log('Full User Object:', JSON.stringify(req.user, null, 2));
-  
+
   if (!req.user) {
     console.log('❌ User not authenticated');
     return res.status(403).json({
@@ -54,9 +63,9 @@ const checkOrganizerRole = (req, res, next) => {
 
   const userRole = req.user.role || '';
   console.log('Processing role:', userRole);
-  
+
   const isOrganizer = userRole.includes('event_organizer') || // Allow all event_organizer variants
-                     userRole === 'admin'; // Allow admin for testing
+    userRole === 'admin'; // Allow admin for testing
 
   console.log('Is organizer check result:', isOrganizer);
   console.log('Role includes event_organizer:', userRole.includes('event_organizer'));
@@ -70,7 +79,7 @@ const checkOrganizerRole = (req, res, next) => {
       currentRole: userRole
     });
   }
-  
+
   console.log('✅ Organizer role check passed');
   next();
 };
@@ -127,6 +136,14 @@ router.get('/certificates/debug', certificateController.debugCertificates);
 
 // Fix certificate data endpoint
 router.post('/certificates/fix', certificateController.fixCertificateData);
+
+// Regenerate missing certificate files
+router.post('/certificates/regenerate', certificateController.regenerateMissingCertificates);
+
+// Payment tracking routes
+const invoiceController = require('../controllers/invoiceController');
+router.get('/payments/summary', invoiceController.getOrganizerPaymentSummary);
+router.get('/payments/transactions', invoiceController.getOrganizerPaymentTransactions);
 
 // Ticket Category Management routes - TEMPORARILY DISABLED
 /*

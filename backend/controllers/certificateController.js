@@ -427,7 +427,7 @@ const generateCertificate = async (req, res) => {
 
     // Generate certificate number
     const certNumber = `${event.id.toString().padStart(4, '0')}/${registration.user_id.toString().padStart(6, '0')}/CERT/${new Date().getFullYear()}`;
-    
+
     // Generate QR Code for verification
     const verificationUrl = `${process.env.APP_URL || 'http://localhost:3000'}/verify-certificate/${certNumber}`;
     const qrCodeDataUrl = await QRCode.toDataURL(verificationUrl);
@@ -442,7 +442,7 @@ const generateCertificate = async (req, res) => {
     // Save to buffer
     const chunks = [];
     doc.on('data', chunk => chunks.push(chunk));
-    
+
     const pdfPromise = new Promise((resolve, reject) => {
       doc.on('end', () => resolve(Buffer.concat(chunks)));
       doc.on('error', reject);
@@ -460,51 +460,51 @@ const generateCertificate = async (req, res) => {
 
     // Certificate Title
     doc.fontSize(24)
-       .font('Helvetica-Bold')
-       .fillColor('#2c3e50')
-       .text('SERTIFIKAT PELATIHAN', 0, 120, { align: 'center' });
+      .font('Helvetica-Bold')
+      .fillColor('#2c3e50')
+      .text('SERTIFIKAT PELATIHAN', 0, 120, { align: 'center' });
 
     // Certificate Number
     doc.fontSize(10)
-       .font('Helvetica')
-       .fillColor('#7f8c8d')
-       .text(certNumber, 0, 150, { align: 'center' });
+      .font('Helvetica')
+      .fillColor('#7f8c8d')
+      .text(certNumber, 0, 150, { align: 'center' });
 
     // "Diberikan kepada"
     doc.fontSize(14)
-       .fillColor('#34495e')
-       .text('Diberikan kepada', 0, 180, { align: 'center' });
+      .fillColor('#34495e')
+      .text('Diberikan kepada', 0, 180, { align: 'center' });
 
     // Participant Name (DYNAMIC FROM DATABASE)
     doc.fontSize(28)
-       .font('Helvetica-Bold')
-       .fillColor('#2980b9')
-       .text(registration.User.nama_lengkap.toUpperCase(), 0, 210, { align: 'center' });
+      .font('Helvetica-Bold')
+      .fillColor('#2980b9')
+      .text(registration.User.nama_lengkap.toUpperCase(), 0, 210, { align: 'center' });
 
     // Event description
     doc.fontSize(12)
-       .font('Helvetica')
-       .fillColor('#34495e')
-       .text('telah menyelesaikan pelatihan', 0, 260, { align: 'center' });
+      .font('Helvetica')
+      .fillColor('#34495e')
+      .text('telah menyelesaikan pelatihan', 0, 260, { align: 'center' });
 
     // Event Title (DYNAMIC FROM DATABASE)
     doc.fontSize(16)
-       .font('Helvetica-Bold')
-       .fillColor('#2c3e50')
-       .text(event.judul, 0, 285, { align: 'center', width: 700 });
+      .font('Helvetica-Bold')
+      .fillColor('#2c3e50')
+      .text(event.judul, 0, 285, { align: 'center', width: 700 });
 
     // Event details
-    const eventDate = new Date(event.tanggal).toLocaleDateString('id-ID', { 
-      day: 'numeric', 
-      month: 'long', 
-      year: 'numeric' 
+    const eventDate = new Date(event.tanggal).toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
     });
-    
+
     doc.fontSize(11)
-       .font('Helvetica')
-       .fillColor('#7f8c8d')
-       .text(`Diselenggarakan oleh ${event.penyelenggara || 'EventHub'}`, 0, 330, { align: 'center' });
-    
+      .font('Helvetica')
+      .fillColor('#7f8c8d')
+      .text(`Diselenggarakan oleh ${event.penyelenggara || 'EventHub'}`, 0, 330, { align: 'center' });
+
     doc.text(`pada tanggal ${eventDate}`, 0, 350, { align: 'center' });
 
     if (event.durasi_hari > 1) {
@@ -512,14 +512,14 @@ const generateCertificate = async (req, res) => {
     }
 
     // Issue date
-    const issueDate = new Date().toLocaleDateString('id-ID', { 
-      day: 'numeric', 
-      month: 'long', 
-      year: 'numeric' 
+    const issueDate = new Date().toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
     });
-    
+
     doc.fontSize(10)
-       .text(`Jakarta, ${issueDate}`, 0, 420, { align: 'center' });
+      .text(`Jakarta, ${issueDate}`, 0, 420, { align: 'center' });
 
     // QR Code
     const qrX = 370;
@@ -528,22 +528,22 @@ const generateCertificate = async (req, res) => {
 
     // QR Code description
     doc.fontSize(8)
-       .fillColor('#7f8c8d')
-       .text('Scan QR untuk verifikasi', qrX - 20, qrY + 85, { width: 120, align: 'center' });
-    
+      .fillColor('#7f8c8d')
+      .text('Scan QR untuk verifikasi', qrX - 20, qrY + 85, { width: 120, align: 'center' });
+
     doc.text('keaslian sertifikat', qrX - 20, qrY + 95, { width: 120, align: 'center' });
 
     // Signature
     doc.fontSize(11)
-       .font('Helvetica-Bold')
-       .fillColor('#2c3e50')
-       .text(event.penyelenggara || 'PANITIA PENYELENGGARA', 0, 460, { align: 'center' });
+      .font('Helvetica-Bold')
+      .fillColor('#2c3e50')
+      .text(event.penyelenggara || 'PANITIA PENYELENGGARA', 0, 460, { align: 'center' });
 
     // Footer
     doc.fontSize(8)
-       .font('Helvetica')
-       .fillColor('#95a5a6')
-       .text('Dokumen ini dibuat secara digital dan sah tanpa tanda tangan basah', 0, 545, { align: 'center' });
+      .font('Helvetica')
+      .fillColor('#95a5a6')
+      .text('Dokumen ini dibuat secara digital dan sah tanpa tanda tangan basah', 0, 545, { align: 'center' });
 
     doc.end();
 
@@ -553,7 +553,7 @@ const generateCertificate = async (req, res) => {
     // Save to file
     const issuedDir = path.join(__dirname, '..', 'uploads', 'certificates', 'issued');
     await fs.mkdir(issuedDir, { recursive: true });
-    
+
     const filename = `cert-${eventId}-${participantId}-${Date.now()}.pdf`;
     const filepath = path.join(issuedDir, filename);
     await fs.writeFile(filepath, pdfBuffer);
@@ -593,6 +593,7 @@ const generateCertificate = async (req, res) => {
 const getUserCertificates = async (req, res) => {
   try {
     const userId = req.user.id; // From auth middleware
+    console.log('Getting certificates for user ID:', userId);
 
     // Get all certificates for this user
     const certificates = await CertificateIssued.findAll({
@@ -601,11 +602,14 @@ const getUserCertificates = async (req, res) => {
         {
           model: Event,
           as: 'event',
+          required: false, // LEFT JOIN to avoid issues if event is deleted
           attributes: ['id', 'judul', 'tanggal', 'penyelenggara', 'durasi_hari']
         }
       ],
       order: [['issued_date', 'DESC']]
     });
+
+    console.log(`Found ${certificates.length} certificates for user`);
 
     res.json({
       success: true,
@@ -614,6 +618,7 @@ const getUserCertificates = async (req, res) => {
 
   } catch (error) {
     console.error('Get user certificates error:', error);
+    console.error('Error stack:', error.stack);
     res.status(500).json({
       success: false,
       message: 'Terjadi kesalahan saat mengambil data sertifikat',
@@ -628,28 +633,47 @@ const downloadCertificate = async (req, res) => {
     const { certificateId } = req.params;
     const userId = req.user.id;
 
+    console.log('Download certificate request:', { certificateId, userId });
+
     const certificate = await CertificateIssued.findOne({
-      where: { 
+      where: {
         id: certificateId,
-        user_id: userId 
+        user_id: userId
       }
     });
 
     if (!certificate) {
+      console.log('Certificate not found for user:', { certificateId, userId });
       return res.status(404).json({
         success: false,
         message: 'Sertifikat tidak ditemukan'
       });
     }
 
+    console.log('Certificate found:', certificate.certificate_url);
+
+    // Check if file exists
+    const filepath = path.join(__dirname, '..', certificate.certificate_url);
+    console.log('File path:', filepath);
+
+    try {
+      await fs.access(filepath);
+      console.log('File exists, proceeding with download');
+    } catch (fileError) {
+      console.error('Certificate file not found:', filepath);
+      return res.status(404).json({
+        success: false,
+        message: 'File sertifikat tidak ditemukan di server'
+      });
+    }
+
     // Update download stats
     await certificate.update({
       downloaded_at: new Date(),
-      download_count: certificate.download_count + 1
+      download_count: (certificate.download_count || 0) + 1
     });
 
     // Send file
-    const filepath = path.join(__dirname, '..', certificate.certificate_url);
     res.download(filepath, `Certificate-${certificate.certificate_number}.pdf`);
 
   } catch (error) {
@@ -706,7 +730,7 @@ const getOrganizerEventsWithCertificates = async (req, res) => {
     });
 
     console.log(`Found ${events.length} events with certificates`);
-    
+
     // Debug: Log each event's data (only if there are events)
     if (events.length > 0) {
       console.log('=== EVENTS WITH CERTIFICATE DATA ===');
@@ -718,22 +742,22 @@ const getOrganizerEventsWithCertificates = async (req, res) => {
         console.log('---');
       });
     }
-    
+
     // Additional debug: Check certificates_issued table directly
     const totalCertificatesInDB = await sequelize.query(
       'SELECT COUNT(*) as count FROM certificates_issued',
       { type: sequelize.QueryTypes.SELECT }
     );
     console.log('Total certificates in DB:', totalCertificatesInDB[0]?.count || 0);
-    
+
     // Debug: Check specific event certificates
     if (events.length > 0) {
       const firstEventId = events[0].id;
       const eventCertificates = await sequelize.query(
         'SELECT * FROM certificates_issued WHERE event_id = ?',
-        { 
+        {
           replacements: [firstEventId],
-          type: sequelize.QueryTypes.SELECT 
+          type: sequelize.QueryTypes.SELECT
         }
       );
       console.log(`Certificates for event ${firstEventId}:`, eventCertificates.length);
@@ -762,7 +786,7 @@ const getEligibleParticipantsForEvent = async (req, res) => {
   try {
     const { eventId } = req.params;
     const organizerId = req.user.id;
-    
+
     console.log('=== GET ELIGIBLE PARTICIPANTS ===');
     console.log('Event ID:', eventId);
     console.log('Organizer ID:', organizerId);
@@ -789,10 +813,10 @@ const getEligibleParticipantsForEvent = async (req, res) => {
 
     // Get all registered participants with attendance count
     console.log('📋 Fetching participants...');
-    
+
     // Parse eventId to integer for safety
     const eventIdInt = parseInt(eventId);
-    
+
     // Get participants with attendance and certificate counts using efficient subqueries
     const participants = await EventRegistration.findAll({
       where: {
@@ -885,7 +909,7 @@ const bulkGenerateCertificates = async (req, res) => {
   try {
     const { eventId } = req.params;
     const organizerId = req.user.id;
-    
+
     // Parse eventId to integer for safety
     const eventIdInt = parseInt(eventId);
 
@@ -967,7 +991,7 @@ const bulkGenerateCertificates = async (req, res) => {
       try {
         // Generate certificate number
         const certNumber = `${event.id.toString().padStart(4, '0')}/${participant.user_id.toString().padStart(6, '0')}/CERT/${new Date().getFullYear()}`;
-        
+
         // Generate QR Code
         const verificationUrl = `${process.env.APP_URL || 'http://localhost:3000'}/verify-certificate/${certNumber}`;
         const qrCodeDataUrl = await QRCode.toDataURL(verificationUrl);
@@ -981,7 +1005,7 @@ const bulkGenerateCertificates = async (req, res) => {
 
         const chunks = [];
         doc.on('data', chunk => chunks.push(chunk));
-        
+
         const pdfPromise = new Promise((resolve, reject) => {
           doc.on('end', () => resolve(Buffer.concat(chunks)));
           doc.on('error', reject);
@@ -989,53 +1013,53 @@ const bulkGenerateCertificates = async (req, res) => {
 
         // PDF Content
         doc.fontSize(24).font('Helvetica-Bold').fillColor('#2c3e50')
-           .text('SERTIFIKAT PELATIHAN', 0, 120, { align: 'center' });
-        
+          .text('SERTIFIKAT PELATIHAN', 0, 120, { align: 'center' });
+
         doc.fontSize(10).font('Helvetica').fillColor('#7f8c8d')
-           .text(certNumber, 0, 150, { align: 'center' });
-        
+          .text(certNumber, 0, 150, { align: 'center' });
+
         doc.fontSize(14).fillColor('#34495e')
-           .text('Diberikan kepada', 0, 180, { align: 'center' });
-        
+          .text('Diberikan kepada', 0, 180, { align: 'center' });
+
         doc.fontSize(28).font('Helvetica-Bold').fillColor('#2980b9')
-           .text(participant.User.nama_lengkap.toUpperCase(), 0, 210, { align: 'center' });
-        
+          .text(participant.User.nama_lengkap.toUpperCase(), 0, 210, { align: 'center' });
+
         doc.fontSize(12).font('Helvetica').fillColor('#34495e')
-           .text('telah menyelesaikan pelatihan', 0, 260, { align: 'center' });
-        
+          .text('telah menyelesaikan pelatihan', 0, 260, { align: 'center' });
+
         doc.fontSize(16).font('Helvetica-Bold').fillColor('#2c3e50')
-           .text(event.judul, 0, 285, { align: 'center', width: 700 });
-        
-        const eventDate = new Date(event.tanggal).toLocaleDateString('id-ID', { 
-          day: 'numeric', month: 'long', year: 'numeric' 
+          .text(event.judul, 0, 285, { align: 'center', width: 700 });
+
+        const eventDate = new Date(event.tanggal).toLocaleDateString('id-ID', {
+          day: 'numeric', month: 'long', year: 'numeric'
         });
-        
+
         doc.fontSize(11).font('Helvetica').fillColor('#7f8c8d')
-           .text(`Diselenggarakan oleh ${event.penyelenggara || 'EventHub'}`, 0, 330, { align: 'center' })
-           .text(`pada tanggal ${eventDate}`, 0, 350, { align: 'center' });
-        
+          .text(`Diselenggarakan oleh ${event.penyelenggara || 'EventHub'}`, 0, 330, { align: 'center' })
+          .text(`pada tanggal ${eventDate}`, 0, 350, { align: 'center' });
+
         if (event.durasi_hari > 1) {
           doc.text(`selama ${event.durasi_hari} hari pelatihan`, 0, 370, { align: 'center' });
         }
-        
-        const issueDate = new Date().toLocaleDateString('id-ID', { 
-          day: 'numeric', month: 'long', year: 'numeric' 
+
+        const issueDate = new Date().toLocaleDateString('id-ID', {
+          day: 'numeric', month: 'long', year: 'numeric'
         });
-        
+
         doc.fontSize(10).text(`Jakarta, ${issueDate}`, 0, 420, { align: 'center' });
-        
+
         const qrX = 370, qrY = 450;
         doc.image(qrCodeDataUrl, qrX, qrY, { width: 80, height: 80 });
-        
+
         doc.fontSize(8).fillColor('#7f8c8d')
-           .text('Scan QR untuk verifikasi', qrX - 20, qrY + 85, { width: 120, align: 'center' })
-           .text('keaslian sertifikat', qrX - 20, qrY + 95, { width: 120, align: 'center' });
-        
+          .text('Scan QR untuk verifikasi', qrX - 20, qrY + 85, { width: 120, align: 'center' })
+          .text('keaslian sertifikat', qrX - 20, qrY + 95, { width: 120, align: 'center' });
+
         doc.fontSize(11).font('Helvetica-Bold').fillColor('#2c3e50')
-           .text(event.penyelenggara || 'PANITIA PENYELENGGARA', 0, 460, { align: 'center' });
-        
+          .text(event.penyelenggara || 'PANITIA PENYELENGGARA', 0, 460, { align: 'center' });
+
         doc.fontSize(8).font('Helvetica').fillColor('#95a5a6')
-           .text('Dokumen ini dibuat secara digital dan sah tanpa tanda tangan basah', 0, 545, { align: 'center' });
+          .text('Dokumen ini dibuat secara digital dan sah tanpa tanda tangan basah', 0, 545, { align: 'center' });
 
         doc.end();
 
@@ -1044,7 +1068,7 @@ const bulkGenerateCertificates = async (req, res) => {
         // Save to file
         const issuedDir = path.join(__dirname, '..', 'uploads', 'certificates', 'issued');
         await fs.mkdir(issuedDir, { recursive: true });
-        
+
         const filename = `cert-${eventIdInt}-${participant.user_id}-${Date.now()}.pdf`;
         const filepath = path.join(issuedDir, filename);
         await fs.writeFile(filepath, pdfBuffer);
@@ -1103,42 +1127,42 @@ const bulkGenerateCertificates = async (req, res) => {
 const debugCertificates = async (req, res) => {
   try {
     console.log('=== CERTIFICATE DEBUG STARTED ===');
-    
+
     // Check certificates_issued table
     const allCertificates = await sequelize.query(
       'SELECT ci.*, e.judul as event_title, u.nama_lengkap as user_name FROM certificates_issued ci LEFT JOIN Events e ON ci.event_id = e.id LEFT JOIN Users u ON ci.user_id = u.id ORDER BY ci.issued_date DESC',
       { type: sequelize.QueryTypes.SELECT }
     );
     console.log('Total certificates in DB:', allCertificates.length);
-    
+
     // Check events with certificates
     const eventsWithCerts = await sequelize.query(
       'SELECT e.id, e.judul, e.memberikan_sertifikat, COUNT(ci.id) as cert_count FROM Events e LEFT JOIN certificates_issued ci ON e.id = ci.event_id WHERE e.memberikan_sertifikat = 1 GROUP BY e.id, e.judul, e.memberikan_sertifikat',
       { type: sequelize.QueryTypes.SELECT }
     );
     console.log('Events with certificates:', eventsWithCerts);
-    
+
     // Check participants per event (both approved and confirmed)
     const participantsPerEvent = await sequelize.query(
       'SELECT e.id, e.judul, COUNT(er.id) as participant_count, er.status FROM Events e LEFT JOIN EventRegistrations er ON e.id = er.event_id WHERE e.memberikan_sertifikat = 1 AND (er.status = "approved" OR er.status = "confirmed") GROUP BY e.id, e.judul, er.status',
       { type: sequelize.QueryTypes.SELECT }
     );
     console.log('Participants per event:', participantsPerEvent);
-    
+
     // Check all registrations for certificate events
     const allRegistrations = await sequelize.query(
       'SELECT e.id, e.judul, er.status, COUNT(er.id) as count FROM Events e LEFT JOIN EventRegistrations er ON e.id = er.event_id WHERE e.memberikan_sertifikat = 1 GROUP BY e.id, e.judul, er.status ORDER BY e.id, er.status',
       { type: sequelize.QueryTypes.SELECT }
     );
     console.log('All registrations by status:', allRegistrations);
-    
+
     // Check table structure
     const tableInfo = await sequelize.query(
       'DESCRIBE certificates_issued',
       { type: sequelize.QueryTypes.SELECT }
     );
     console.log('certificates_issued table structure:', tableInfo);
-    
+
     res.json({
       success: true,
       data: {
@@ -1150,7 +1174,7 @@ const debugCertificates = async (req, res) => {
         tableStructure: tableInfo
       }
     });
-    
+
   } catch (error) {
     console.error('Debug certificates error:', error);
     res.status(500).json({
@@ -1165,9 +1189,9 @@ const debugCertificates = async (req, res) => {
 const fixCertificateData = async (req, res) => {
   try {
     console.log('=== FIXING CERTIFICATE DATA ===');
-    
+
     const organizerId = req.user.id;
-    
+
     // Find events that should have certificates but might be missing data
     const events = await Event.findAll({
       where: {
@@ -1175,12 +1199,12 @@ const fixCertificateData = async (req, res) => {
         memberikan_sertifikat: 1
       }
     });
-    
+
     let fixedCount = 0;
-    
+
     for (const event of events) {
       console.log(`Checking event: ${event.judul} (ID: ${event.id})`);
-      
+
       // Get participants who should have certificates (based on attendance)
       const eligibleParticipants = await sequelize.query(`
         SELECT DISTINCT er.user_id, u.nama_lengkap, u.email,
@@ -1196,9 +1220,9 @@ const fixCertificateData = async (req, res) => {
         replacements: [event.id, event.minimum_kehadiran],
         type: sequelize.QueryTypes.SELECT
       });
-      
+
       console.log(`Found ${eligibleParticipants.length} eligible participants for event ${event.id}`);
-      
+
       // Check which participants already have certificates
       for (const participant of eligibleParticipants) {
         const existingCert = await CertificateIssued.findOne({
@@ -1207,11 +1231,11 @@ const fixCertificateData = async (req, res) => {
             user_id: participant.user_id
           }
         });
-        
+
         if (!existingCert) {
           // Create missing certificate record
           const certificateNumber = `CERT-${event.id}-${participant.user_id}-${Date.now()}`;
-          
+
           await CertificateIssued.create({
             event_id: event.id,
             user_id: participant.user_id,
@@ -1219,13 +1243,13 @@ const fixCertificateData = async (req, res) => {
             certificate_url: null, // Will be generated when downloaded
             issued_date: new Date()
           });
-          
+
           fixedCount++;
           console.log(`Created certificate for user ${participant.user_id} in event ${event.id}`);
         }
       }
     }
-    
+
     res.json({
       success: true,
       message: `Fixed ${fixedCount} missing certificate records`,
@@ -1234,12 +1258,187 @@ const fixCertificateData = async (req, res) => {
         certificatesCreated: fixedCount
       }
     });
-    
+
   } catch (error) {
     console.error('Fix certificate data error:', error);
     res.status(500).json({
       success: false,
       message: 'Error fixing certificate data',
+      error: error.message
+    });
+  }
+};
+
+// Regenerate missing certificate files
+const regenerateMissingCertificates = async (req, res) => {
+  try {
+    console.log('=== REGENERATE MISSING CERTIFICATES ===');
+
+    // Get all certificates from database
+    const certificates = await CertificateIssued.findAll({
+      include: [
+        {
+          model: Event,
+          as: 'event',
+          attributes: ['id', 'judul', 'tanggal', 'penyelenggara', 'durasi_hari']
+        },
+        {
+          model: User,
+          as: 'user',
+          attributes: ['id', 'nama_lengkap', 'email']
+        }
+      ]
+    });
+
+    console.log(`Found ${certificates.length} certificates in database`);
+
+    let regenerated = 0;
+    let skipped = 0;
+    let failed = 0;
+
+    for (const cert of certificates) {
+      try {
+        // Check if file exists
+        if (cert.certificate_url) {
+          const filepath = path.join(__dirname, '..', cert.certificate_url);
+
+          try {
+            await fs.access(filepath);
+            console.log(`✅ File exists for certificate ${cert.id}`);
+            skipped++;
+            continue;
+          } catch (fileError) {
+            console.log(`❌ Missing file for certificate ${cert.id}: ${cert.certificate_url}`);
+          }
+        }
+
+        // Regenerate certificate
+        console.log(`🔄 Regenerating certificate ${cert.id}...`);
+
+        if (!cert.event || !cert.user) {
+          console.log(`❌ Missing event or user data for certificate ${cert.id}`);
+          failed++;
+          continue;
+        }
+
+        // Generate QR Code
+        const verificationUrl = `${process.env.APP_URL || 'http://localhost:3000'}/verify-certificate/${cert.certificate_number}`;
+        const qrCodeDataUrl = await QRCode.toDataURL(verificationUrl);
+
+        // Create PDF
+        const doc = new PDFDocument({
+          size: 'A4',
+          layout: 'landscape',
+          margins: { top: 50, bottom: 50, left: 72, right: 72 }
+        });
+
+        const chunks = [];
+        doc.on('data', chunk => chunks.push(chunk));
+
+        const pdfPromise = new Promise((resolve, reject) => {
+          doc.on('end', () => resolve(Buffer.concat(chunks)));
+          doc.on('error', reject);
+        });
+
+        // PDF Content
+        doc.fontSize(24).font('Helvetica-Bold').fillColor('#2c3e50')
+          .text('SERTIFIKAT PELATIHAN', 0, 120, { align: 'center' });
+
+        doc.fontSize(10).font('Helvetica').fillColor('#7f8c8d')
+          .text(cert.certificate_number, 0, 150, { align: 'center' });
+
+        doc.fontSize(14).fillColor('#34495e')
+          .text('Diberikan kepada', 0, 180, { align: 'center' });
+
+        doc.fontSize(28).font('Helvetica-Bold').fillColor('#2980b9')
+          .text(cert.user.nama_lengkap.toUpperCase(), 0, 210, { align: 'center' });
+
+        doc.fontSize(12).font('Helvetica').fillColor('#34495e')
+          .text('telah menyelesaikan pelatihan', 0, 260, { align: 'center' });
+
+        doc.fontSize(16).font('Helvetica-Bold').fillColor('#2c3e50')
+          .text(cert.event.judul, 0, 285, { align: 'center', width: 700 });
+
+        const eventDate = new Date(cert.event.tanggal).toLocaleDateString('id-ID', {
+          day: 'numeric', month: 'long', year: 'numeric'
+        });
+
+        doc.fontSize(11).font('Helvetica').fillColor('#7f8c8d')
+          .text(`Diselenggarakan oleh ${cert.event.penyelenggara || 'EventHub'}`, 0, 330, { align: 'center' })
+          .text(`pada tanggal ${eventDate}`, 0, 350, { align: 'center' });
+
+        if (cert.event.durasi_hari > 1) {
+          doc.text(`selama ${cert.event.durasi_hari} hari pelatihan`, 0, 370, { align: 'center' });
+        }
+
+        // Issue date
+        const issueDate = new Date(cert.issued_date).toLocaleDateString('id-ID', {
+          day: 'numeric', month: 'long', year: 'numeric'
+        });
+
+        doc.fontSize(10)
+          .text(`Jakarta, ${issueDate}`, 0, 420, { align: 'center' });
+
+        // QR Code
+        const qrX = 370;
+        const qrY = 450;
+        doc.image(qrCodeDataUrl, qrX, qrY, { width: 80, height: 80 });
+
+        doc.fontSize(8).fillColor('#7f8c8d')
+          .text('Scan QR untuk verifikasi', qrX - 20, qrY + 85, { width: 120, align: 'center' })
+          .text('keaslian sertifikat', qrX - 20, qrY + 95, { width: 120, align: 'center' });
+
+        // Signature
+        doc.fontSize(11).font('Helvetica-Bold').fillColor('#2c3e50')
+          .text(cert.event.penyelenggara || 'PANITIA PENYELENGGARA', 0, 460, { align: 'center' });
+
+        // Footer
+        doc.fontSize(8).font('Helvetica').fillColor('#95a5a6')
+          .text('Dokumen ini dibuat secara digital dan sah tanpa tanda tangan basah', 0, 545, { align: 'center' });
+
+        doc.end();
+
+        // Wait for PDF generation
+        const pdfBuffer = await pdfPromise;
+
+        // Save to file
+        const issuedDir = path.join(__dirname, '..', 'uploads', 'certificates', 'issued');
+        await fs.mkdir(issuedDir, { recursive: true });
+
+        const filename = `cert-${cert.event_id}-${cert.user_id}-${Date.now()}.pdf`;
+        const filepath = path.join(issuedDir, filename);
+        await fs.writeFile(filepath, pdfBuffer);
+
+        // Update certificate URL in database
+        await cert.update({
+          certificate_url: `/uploads/certificates/issued/${filename}`
+        });
+
+        console.log(`✅ Regenerated certificate ${cert.id}: ${filename}`);
+        regenerated++;
+
+      } catch (error) {
+        console.error(`❌ Failed to regenerate certificate ${cert.id}:`, error.message);
+        failed++;
+      }
+    }
+
+    res.json({
+      success: true,
+      message: 'Certificate regeneration completed',
+      data: {
+        total: certificates.length,
+        regenerated,
+        skipped,
+        failed
+      }
+    });
+
+  } catch (error) {
+    console.error('Regenerate certificates error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error regenerating certificates',
       error: error.message
     });
   }
@@ -1262,5 +1461,6 @@ module.exports = {
   getEligibleParticipantsForEvent,
   bulkGenerateCertificates,
   debugCertificates,
-  fixCertificateData
+  fixCertificateData,
+  regenerateMissingCertificates
 };

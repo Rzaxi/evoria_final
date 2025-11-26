@@ -1,14 +1,28 @@
-# 📋 EVENT MANAGEMENT SYSTEM - PROJECT OVERVIEW
+# 🎯 Event Management System
 
-## 🎯 DESKRIPSI PROJECT
+> **Professional Event Management Platform** - Complete solution for event creation, registration, payment processing, and certificate generation.
 
-**Sistem Informasi Manajemen Event Sekolah** adalah aplikasi web full-stack yang dirancang untuk memudahkan pengelolaan event sekolah secara digital. Sistem ini menyediakan platform terintegrasi untuk registrasi peserta, manajemen event, sistem absensi digital, dan dashboard admin yang komprehensif.
+## 📖 Quick Links
 
-### 🎪 Tujuan Utama:
-- Digitalisasi proses manajemen event sekolah
-- Otomatisasi sistem registrasi dan absensi
-- Penyediaan dashboard analytics untuk admin
-- Meningkatkan efisiensi pengelolaan event
+- **[📚 Documentation](./docs/)** - Complete documentation hub
+- **[📁 Project Structure](./PROJECT_STRUCTURE.md)** - Detailed folder organization
+- **[🔌 API Documentation](./docs/api/API_DOCUMENTATION.md)** - API reference
+- **[⚙️ Setup Guide](./docs/setup/)** - Installation & configuration
+
+---
+
+## 🎯 Overview
+
+**Event Management System** adalah platform full-stack modern untuk manajemen event dengan fitur lengkap:
+
+### ✨ Key Features:
+- 🎫 **Event Management** - Create, edit, and manage events
+- 💰 **Payment Integration** - Xendit/Midtrans payment gateway
+- 📜 **Certificate System** - Auto-generate certificates with QR verification
+- 🎟️ **E-Ticket** - QR code tickets with scanner
+- 📊 **Analytics Dashboard** - Real-time statistics and reports
+- 👥 **Multi-Role System** - Admin, Organizer, User roles
+- 🔒 **Secure Authentication** - JWT with session management
 
 ---
 
@@ -152,79 +166,148 @@ Express.js Server
 
 ---
 
-## 🚀 SETUP & INSTALLATION
+## 🚀 Quick Start
 
-### 1. Clone Repository
-```bash
-git clone <your-repo-url>
-cd event_rajib
-```
+### Prerequisites
+- Node.js (v16+)
+- MySQL (v8+)
+- npm or yarn
 
-### 2. Backend Setup
+### Installation
+
+#### 1. Clone & Install
 ```bash
+# Clone repository
+git clone <repo-url>
+cd ujikom_event
+
+# Install backend dependencies
 cd backend
 npm install
-```
 
-**Configure Environment:**
-1. Copy `.env.example` to `.env`
-2. Copy `config/config.json.example` to `config/config.json`
-3. Update both files with your actual database credentials
-
-### 3. Frontend Setup
-```bash
+# Install frontend dependencies
 cd ../frontend
 npm install
 ```
 
-### 4. Database Setup
-- Create MySQL database named `event_db`
-- Run migrations if available
-- Import sample data if needed
-
-### 5. Run Application
-**Backend:**
+#### 2. Configuration
 ```bash
+# Backend
 cd backend
-npm start
+cp .env.example .env
+# Edit .env with your database credentials and API keys
+
+# Database
+# Create MySQL database: event_db
+npm run migrate
+npm run seed
 ```
 
-**Frontend:**
+#### 3. Run Application
 ```bash
+# Terminal 1 - Backend (http://localhost:3000)
+cd backend
+npm start
+
+# Terminal 2 - Frontend (http://localhost:5173)
 cd frontend
 npm run dev
 ```
 
-## 🔒 Security Notes
+### � Detailed Setup
+For detailed installation instructions, see:
+- **[Setup Guides](./docs/setup/)** - Complete setup documentation
+- **[Payment Integration](./docs/setup/MIDTRANS_PAYMENT_INTEGRATION.md)** - Payment gateway setup
+- **[Database Setup](./backend/docs/QUICK-START-SEED.md)** - Database seeding guide
 
-**NEVER commit these files to public repositories:**
+---
+
+## 📁 Project Structure
+
+```
+ujikom_event/
+├── 📚 docs/              # Documentation hub
+├── 🔧 backend/           # Node.js + Express API
+├── 🎨 frontend/          # React + Vite app
+└── 📄 README.md          # This file
+```
+
+**For complete structure:** See **[PROJECT_STRUCTURE.md](./PROJECT_STRUCTURE.md)**
+
+---
+
+## 🔒 Security
+
+### Authentication
+- ✅ JWT-based authentication
+- ✅ Bcrypt password hashing (saltRounds: 12)
+- ✅ Email verification required
+- ✅ Session timeout (admin: 5 min)
+- ✅ Secure password reset flow
+
+### Environment Security
+**⚠️ NEVER commit:**
 - `.env` files
-- `config/config.json`
-- `uploads/` folder contents
-- Any files containing passwords, API keys, or sensitive data
-
-**Always use the `.example` files as templates for new deployments.**
-
-## 📝 Environment Variables Required
-
-### Backend (.env)
-- `DB_HOST` - Database host
-- `DB_USER` - Database username  
-- `DB_PASSWORD` - Database password
-- `DB_NAME` - Database name
-- `JWT_SECRET` - JWT signing secret
-- `SESSION_SECRET` - Session secret
-- `EMAIL_USER` - Email for notifications
-- `EMAIL_PASS` - Email app password
-- `FRONTEND_URL` - Frontend URL for CORS
+- `uploads/` folder
+- Database credentials
+- API keys
 
 ---
 
-**📅 Dibuat:** 2024  
-**👨‍💻 Developer:** Rajib  
-**🎯 Purpose:** Ujian Kompetensi Keahlian (UKK)  
-**🏫 Institution:** Sekolah  
+## 📚 Documentation
+
+All documentation has been organized for easy access:
+
+### 📖 User Guides
+- [Admin Session Timeout](./docs/guides/ADMIN_SESSION_TIMEOUT_GUIDE.md)
+- [Certificate Management](./docs/guides/CERTIFICATE-MANAGEMENT-DONE.md)
+- [Payment System](./docs/guides/PAYMENT_DYNAMIC_SETUP.md)
+- [Profile Settings](./docs/guides/PROFILE_SETTINGS_GUIDE.md)
+- [QR Scanner](./docs/guides/SCANNER_DEBUG_GUIDE.md)
+
+### 🔌 API Reference
+- [Complete API Docs](./docs/api/API_DOCUMENTATION.md)
+- [Postman Collection](./docs/api/Event_Management_API.postman_collection.json)
+
+### ⚙️ Setup & Config
+- [Payment Integration](./docs/setup/MIDTRANS_PAYMENT_INTEGRATION.md)
+- [Ticket Categories](./docs/setup/setup-ticket-categories.md)
 
 ---
 
-*Sistem ini dirancang untuk memenuhi kebutuhan modern pengelolaan event sekolah dengan teknologi terkini dan standar keamanan tinggi.*
+## 🎯 User Roles
+
+| Role | Capabilities |
+|------|-------------|
+| **Admin** | Full system access, analytics, user management |
+| **Event Organizer** | Create/manage events, view analytics, finance tracking |
+| **Regular User** | Browse events, register, view certificates |
+
+---
+
+## 💻 Tech Stack
+
+**Frontend:** React 18, Vite, TailwindCSS, Axios, React Router  
+**Backend:** Node.js, Express, Sequelize, MySQL  
+**Payment:** Xendit/Midtrans  
+**Others:** JWT, Bcrypt, Nodemailer, QRCode, PDFKit
+
+---
+
+## 📞 Support
+
+- 📚 Check [Documentation](./docs/)
+- 🔌 Review [API Docs](./docs/api/)
+- ⚙️ See [Setup Guides](./docs/setup/)
+- 📁 View [Project Structure](./PROJECT_STRUCTURE.md)
+
+---
+
+## 📄 License
+
+This project is for educational purposes (Ujian Kompetensi Keahlian).
+
+---
+
+**Last Updated:** November 26, 2025  
+**Version:** 2.0 - Professional Structure ✨

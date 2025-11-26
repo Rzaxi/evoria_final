@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { 
-  Calendar, 
+import {
+  Calendar,
   Search,
   Filter,
   Plus,
@@ -35,25 +35,25 @@ const EOEvents = () => {
         search: searchTerm,
         status: filterStatus
       });
-      
+
       if (response.data && response.data.success) {
         const eventsData = response.data.data?.events || [];
         return Array.isArray(eventsData) ? eventsData : [];
       }
-      
+
       // If API returns but not successful, throw error to use fallback
       throw new Error('API response not successful');
-      
+
     } catch (error) {
       console.error('⚠️ Events API failed:', error.message);
-      
+
       // Check if it's a 403 error (authentication issue)
       if (error.response?.status === 403) {
         toast.error('Session expired. Please login again.');
       } else {
         toast.error('Gagal memuat daftar event');
       }
-      
+
       // Return empty array instead of mock data
       return [];
     }
@@ -120,13 +120,13 @@ const EOEvents = () => {
 
     const now = new Date();
     const eventDate = new Date(event.tanggal);
-    
+
     // Jika tidak ada waktu mulai/selesai, bandingkan hanya berdasarkan tanggal
     if (!event.waktu_mulai || !event.waktu_selesai) {
       // Set waktu event ke akhir hari untuk perbandingan
       const eventEndOfDay = new Date(eventDate);
       eventEndOfDay.setHours(23, 59, 59, 999);
-      
+
       if (now > eventEndOfDay) {
         return 'completed'; // Sudah selesai
       } else if (now.toDateString() === eventDate.toDateString()) {
@@ -135,23 +135,23 @@ const EOEvents = () => {
         return 'upcoming'; // Akan datang
       }
     }
-    
+
     // Parse waktu mulai dan selesai
     const [startHour, startMinute] = event.waktu_mulai.split(':').map(Number);
     const [endHour, endMinute] = event.waktu_selesai.split(':').map(Number);
-    
+
     // Buat datetime untuk mulai dan selesai event
     const eventStart = new Date(eventDate);
     eventStart.setHours(startHour, startMinute, 0, 0);
-    
+
     const eventEnd = new Date(eventDate);
     eventEnd.setHours(endHour, endMinute, 0, 0);
-    
+
     // Jika event end time lebih kecil dari start time, berarti event berakhir di hari berikutnya
     if (eventEnd < eventStart) {
       eventEnd.setDate(eventEnd.getDate() + 1);
     }
-    
+
     // Tentukan status berdasarkan waktu sekarang
     if (now < eventStart) {
       return 'upcoming'; // Akan datang
@@ -166,47 +166,47 @@ const EOEvents = () => {
   const getEventStatusDisplay = (event) => {
     // Jika event masih draft, prioritaskan status draft
     if (event.status_event === 'draft') {
-      return { 
-        text: 'Draft', 
+      return {
+        text: 'Draft',
         color: 'bg-yellow-100 text-yellow-800',
         realTimeStatus: 'draft'
       };
     }
-    
+
     // Jika event dibatalkan
     if (event.status_event === 'cancelled') {
-      return { 
-        text: 'Dibatalkan', 
+      return {
+        text: 'Dibatalkan',
         color: 'bg-red-100 text-red-800',
         realTimeStatus: 'cancelled'
       };
     }
-    
+
     // Untuk event yang published, gunakan realtime status
     const realTimeStatus = getEventRealTimeStatus(event);
-    
+
     switch (realTimeStatus) {
       case 'ongoing':
-        return { 
-          text: 'Berlangsung', 
+        return {
+          text: 'Berlangsung',
           color: 'bg-blue-100 text-blue-800',
           realTimeStatus: 'ongoing'
         };
       case 'completed':
-        return { 
-          text: 'Selesai', 
+        return {
+          text: 'Selesai',
           color: 'bg-gray-100 text-gray-800',
           realTimeStatus: 'completed'
         };
       case 'upcoming':
-        return { 
-          text: 'Akan Datang', 
+        return {
+          text: 'Akan Datang',
           color: 'bg-green-100 text-green-800',
           realTimeStatus: 'upcoming'
         };
       default:
-        return { 
-          text: 'Aktif', 
+        return {
+          text: 'Aktif',
           color: 'bg-green-100 text-green-800',
           realTimeStatus: 'active'
         };
@@ -215,7 +215,7 @@ const EOEvents = () => {
 
   const EventCard = ({ event }) => {
     const statusDisplay = getEventStatusDisplay(event);
-    
+
     return (
       <div className="bg-white rounded-lg border border-gray-200 hover:shadow-md transition-all duration-300 p-4">
         <div className="flex items-center justify-between">
@@ -232,96 +232,96 @@ const EOEvents = () => {
             <p className="text-sm text-gray-500 truncate">{event.kategori}</p>
           </div>
 
-        {/* Right: Actions */}
-        <div className="flex items-center gap-2 ml-4">
-          <button 
-            onClick={() => handleViewDetail(event.id)}
-            className="p-2 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-            title="Lihat Detail"
-          >
-            <Eye className="w-4 h-4" />
-          </button>
-          
-          <div className="relative">
+          {/* Right: Actions */}
+          <div className="flex items-center gap-2 ml-4">
             <button
-              onClick={() => setShowDropdown(showDropdown === event.id ? null : event.id)}
-              className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+              onClick={() => handleViewDetail(event.id)}
+              className="p-2 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+              title="Lihat Detail"
             >
-              <MoreVertical className="w-4 h-4 text-gray-600" />
+              <Eye className="w-4 h-4" />
             </button>
-            
-            {showDropdown === event.id && (
-              <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-100 py-2 z-20">
-                <button 
-                  onClick={() => handleViewDetail(event.id)}
-                  className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center"
-                >
-                  <Eye className="w-4 h-4 mr-2" />
-                  Lihat Detail
-                </button>
-                <button 
-                  onClick={() => handleEditEvent(event.id)}
-                  className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center"
-                >
-                  <Edit className="w-4 h-4 mr-2" />
-                  Edit Event
-                </button>
-                <button 
-                  onClick={() => handleManageParticipants(event.id)}
-                  className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center"
-                >
-                  <UserCheck className="w-4 h-4 mr-2" />
-                  Kelola Peserta
-                </button>
-                <button 
-                  onClick={() => handleExportData(event.id)}
-                  className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center"
-                >
-                  <Download className="w-4 h-4 mr-2" />
-                  Export Data
-                </button>
-                <hr className="my-2" />
-                <button 
-                  onClick={() => handleDeleteEvent(event.id)}
-                  className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center"
-                >
-                  <Trash2 className="w-4 h-4 mr-2" />
-                  Hapus Event
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
 
-      {/* Bottom Row: Event Details */}
-      <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
-        <div className="flex items-center gap-6 text-sm text-gray-600">
-          <div className="flex items-center gap-1">
-            <Calendar className="w-4 h-4" />
-            <span>{new Date(event.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <Clock className="w-4 h-4" />
-            <span>{event.waktu_mulai} WIB</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <MapPin className="w-4 h-4" />
-            <span className="truncate max-w-[100px]">{event.lokasi}</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <Users className="w-4 h-4" />
-            <span>{event.registeredCount || 0} Peserta</span>
+            <div className="relative">
+              <button
+                onClick={() => setShowDropdown(showDropdown === event.id ? null : event.id)}
+                className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+              >
+                <MoreVertical className="w-4 h-4 text-gray-600" />
+              </button>
+
+              {showDropdown === event.id && (
+                <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-100 py-2 z-20">
+                  <button
+                    onClick={() => handleViewDetail(event.id)}
+                    className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center"
+                  >
+                    <Eye className="w-4 h-4 mr-2" />
+                    Lihat Detail
+                  </button>
+                  <button
+                    onClick={() => handleEditEvent(event.id)}
+                    className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center"
+                  >
+                    <Edit className="w-4 h-4 mr-2" />
+                    Edit Event
+                  </button>
+                  <button
+                    onClick={() => handleManageParticipants(event.id)}
+                    className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center"
+                  >
+                    <UserCheck className="w-4 h-4 mr-2" />
+                    Kelola Peserta
+                  </button>
+                  <button
+                    onClick={() => handleExportData(event.id)}
+                    className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center"
+                  >
+                    <Download className="w-4 h-4 mr-2" />
+                    Export Data
+                  </button>
+                  <hr className="my-2" />
+                  <button
+                    onClick={() => handleDeleteEvent(event.id)}
+                    className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center"
+                  >
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    Hapus Event
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-medium text-gray-900">
-            {event.biaya === 0 ? 'Gratis' : `Rp ${event.biaya?.toLocaleString('id-ID') || 0}`}
-          </span>
+        {/* Bottom Row: Event Details */}
+        <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
+          <div className="flex items-center gap-6 text-sm text-gray-600">
+            <div className="flex items-center gap-1">
+              <Calendar className="w-4 h-4" />
+              <span>{new Date(event.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <Clock className="w-4 h-4" />
+              <span>{event.waktu_mulai} WIB</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <MapPin className="w-4 h-4" />
+              <span className="truncate max-w-[100px]">{event.lokasi}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <Users className="w-4 h-4" />
+              <span>{event.registeredCount || 0} Peserta</span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-gray-900">
+              {event.biaya === 0 ? 'Gratis' : `Rp ${event.biaya?.toLocaleString('id-ID') || 0}`}
+            </span>
+          </div>
         </div>
       </div>
-    </div>
     );
   };
 
@@ -397,10 +397,10 @@ const EOEvents = () => {
                         <div className="h-6 bg-gray-200 rounded w-8"></div>
                         <div className="h-5 bg-gray-200 rounded w-24"></div>
                       </div>
-                      
+
                       {/* Event Title */}
                       <div className="h-4 bg-gray-200 rounded w-48 mb-3"></div>
-                      
+
                       {/* Event Details */}
                       <div className="flex items-center gap-6 text-sm">
                         <div className="flex items-center gap-2">
@@ -421,7 +421,7 @@ const EOEvents = () => {
                         </div>
                       </div>
                     </div>
-                    
+
                     {/* Right Content */}
                     <div className="flex items-center gap-3">
                       <div className="h-6 bg-gray-200 rounded w-16"></div>
@@ -439,12 +439,12 @@ const EOEvents = () => {
         >
           {(events) => {
             const filteredEvents = events.filter(event => {
-              const matchesSearch = !searchTerm || 
+              const matchesSearch = !searchTerm ||
                 event.judul?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 event.lokasi?.toLowerCase().includes(searchTerm.toLowerCase());
-              
+
               const matchesStatus = filterStatus === 'all' || event.status_event === filterStatus;
-              
+
               return matchesSearch && matchesStatus;
             });
 
@@ -461,7 +461,7 @@ const EOEvents = () => {
                   {searchTerm || filterStatus !== 'all' ? 'Tidak Ada Event Ditemukan' : 'Belum Ada Event'}
                 </h3>
                 <p className="text-gray-600 mb-6">
-                  {searchTerm || filterStatus !== 'all' 
+                  {searchTerm || filterStatus !== 'all'
                     ? 'Coba ubah filter atau kata kunci pencarian'
                     : 'Mulai buat event pertama Anda untuk menjangkau lebih banyak peserta'
                   }

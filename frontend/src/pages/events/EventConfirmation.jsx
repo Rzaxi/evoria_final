@@ -35,18 +35,23 @@ const EventConfirmation = () => {
 
   const fetchEventDetail = async () => {
     try {
-      const [eventResponse, categoriesResponse] = await Promise.all([
-        eventsAPI.getById(id),
-        eventsAPI.getTicketCategories(id)
-      ]);
-      
+      // Fetch event detail
+      const eventResponse = await eventsAPI.getById(id);
       setEvent(eventResponse.data);
-      setTicketCategories(categoriesResponse.data.data || []);
-      
-      // Set default selected ticket to first available category
-      const availableCategories = categoriesResponse.data.data?.filter(cat => cat.is_active) || [];
-      if (availableCategories.length > 0) {
-        setSelectedTicketType(availableCategories[0].id.toString());
+
+      // Try to fetch ticket categories, but don't fail if it errors
+      try {
+        const categoriesResponse = await eventsAPI.getTicketCategories(id);
+        setTicketCategories(categoriesResponse.data.data || []);
+
+        // Set default selected ticket to first available category
+        const availableCategories = categoriesResponse.data.data?.filter(cat => cat.is_active) || [];
+        if (availableCategories.length > 0) {
+          setSelectedTicketType(availableCategories[0].id.toString());
+        }
+      } catch (catError) {
+        console.log('Ticket categories not available, using defaults');
+        setTicketCategories([]);
       }
     } catch (error) {
       console.error('Fetch error:', error);
@@ -65,20 +70,35 @@ const EventConfirmation = () => {
 
     setIsRegistering(true);
     try {
-      const response = await eventsAPI.register(id);
-      toast.success('Berhasil mendaftar event!');
-      
-      // Trigger event for MyEventsTab to refresh
-      window.dispatchEvent(new CustomEvent('eventRegistered'));
-      
-      // Generate consistent registration ID for ticket
-      const user = JSON.parse(localStorage.getItem('user'));
-      const consistentHash = btoa(`${id}-${user.id}-event`).replace(/[^a-zA-Z0-9]/g, '').substr(0, 9);
-      const registrationId = response.data?.registrationId || `reg-1729567200000-${consistentHash}`;
-      
-      // Redirect to ticket page
-      navigate(`/events/${id}/ticket/${registrationId}`);
+      // Check if event is paid or free
+      const eventPrice = event?.biaya || 0;
+
+      if (eventPrice > 0) {
+        // Paid event - create payment with Xendit
+        const response = await eventsAPI.createPayment(id);
+
+        if (response.data.success) {
+          const { invoice_url, order_id } = response.data.data;
+
+          toast.success('Redirecting to payment page...');
+
+          // Redirect to Xendit invoice page
+          window.location.href = invoice_url;
+        }
+      } else {
+        // Free event - direct registration
+        const response = await eventsAPI.registerFree(id);
+        toast.success('Berhasil mendaftar event gratis!');
+
+        // Trigger event for MyEventsTab to refresh
+        window.dispatchEvent(new CustomEvent('eventRegistered'));
+
+        // Redirect to invoice page
+        const { invoice_number } = response.data.data;
+        navigate(`/invoice/${invoice_number}`);
+      }
     } catch (error) {
+      console.error('Registration error:', error);
       toast.error(error.response?.data?.message || 'Terjadi kesalahan');
     } finally {
       setIsRegistering(false);
@@ -154,16 +174,15 @@ const EventConfirmation = () => {
                 <h2 className="text-xl font-semibold text-gray-900 mb-2">Kategori Tiket</h2>
                 <p className="text-gray-600">Pilih kategori tiket yang sesuai untuk event ini</p>
               </div>
-              
+
               <div className="p-6 space-y-4">
                 {ticketTypes.map((ticket) => (
                   <div
                     key={ticket.id}
-                    className={`relative border rounded-lg p-6 cursor-pointer transition-all ${
-                      selectedTicketType === ticket.id
-                        ? 'border-blue-500 bg-blue-50'
-                        : 'border-gray-200 hover:border-gray-300'
-                    } ${!ticket.available ? 'opacity-60 cursor-not-allowed' : ''}`}
+                    className={`relative border rounded-lg p-6 cursor-pointer transition-all ${selectedTicketType === ticket.id
+                      ? 'border-blue-500 bg-blue-50'
+                      : 'border-gray-200 hover:border-gray-300'
+                      } ${!ticket.available ? 'opacity-60 cursor-not-allowed' : ''}`}
                     onClick={() => ticket.available && setSelectedTicketType(ticket.id)}
                   >
                     <div className="flex items-start justify-between">
@@ -171,22 +190,20 @@ const EventConfirmation = () => {
                         <div className="flex items-center gap-3 mb-2">
                           <h3 className="text-lg font-semibold text-gray-900">{ticket.name}</h3>
                           {ticket.badge && (
-                            <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                              ticket.badgeColor === 'green' ? 'bg-green-100 text-green-800' :
+                            <span className={`px-2 py-1 text-xs font-medium rounded-full ${ticket.badgeColor === 'green' ? 'bg-green-100 text-green-800' :
                               ticket.badgeColor === 'blue' ? 'bg-blue-100 text-blue-800' :
-                              ticket.badgeColor === 'red' ? 'bg-red-100 text-red-800' :
-                              ticket.badgeColor === 'yellow' ? 'bg-yellow-100 text-yellow-800' :
-                              ticket.badgeColor === 'purple' ? 'bg-purple-100 text-purple-800' :
-                              'bg-green-100 text-green-800'
-                            }`}>
+                                ticket.badgeColor === 'red' ? 'bg-red-100 text-red-800' :
+                                  ticket.badgeColor === 'yellow' ? 'bg-yellow-100 text-yellow-800' :
+                                    ticket.badgeColor === 'purple' ? 'bg-purple-100 text-purple-800' :
+                                      'bg-green-100 text-green-800'
+                              }`}>
                               {ticket.badge}
                             </span>
                           )}
-                          <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                            ticket.available 
-                              ? 'bg-green-100 text-green-800' 
-                              : 'bg-gray-100 text-gray-600'
-                          }`}>
+                          <span className={`px-2 py-1 text-xs font-medium rounded-full ${ticket.available
+                            ? 'bg-green-100 text-green-800'
+                            : 'bg-gray-100 text-gray-600'
+                            }`}>
                             {ticket.status}
                           </span>
                           {ticket.quota && (
@@ -195,10 +212,10 @@ const EventConfirmation = () => {
                             </span>
                           )}
                         </div>
-                        
+
                         <p className="text-gray-600 text-sm mb-4">{ticket.description}</p>
                       </div>
-                      
+
                       <div className="text-right">
                         <div className="text-xl font-bold text-gray-900">
                           {ticket.price > 0 ? `Rp ${ticket.price.toLocaleString('id-ID')}` : 'Gratis'}
@@ -210,7 +227,7 @@ const EventConfirmation = () => {
                         )}
                       </div>
                     </div>
-                    
+
                     {selectedTicketType === ticket.id && (
                       <div className="absolute top-4 right-4">
                         <div className="w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center">
@@ -229,11 +246,10 @@ const EventConfirmation = () => {
                 <div className="flex items-start space-x-3">
                   <button
                     onClick={() => setAgreedToTerms(!agreedToTerms)}
-                    className={`mt-1 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
-                      agreedToTerms
-                        ? 'bg-blue-500 border-blue-500 text-white'
-                        : 'border-gray-300 hover:border-blue-400'
-                    }`}
+                    className={`mt-1 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${agreedToTerms
+                      ? 'bg-blue-500 border-blue-500 text-white'
+                      : 'border-gray-300 hover:border-blue-400'
+                      }`}
                   >
                     {agreedToTerms && <Check className="w-3 h-3" />}
                   </button>
@@ -257,7 +273,7 @@ const EventConfirmation = () => {
               <div className="p-6 border-b border-gray-200">
                 <h3 className="text-lg font-semibold text-gray-900">Detail Pesanan</h3>
               </div>
-              
+
               <div className="p-6">
                 {/* Event Info */}
                 <div className="mb-6">
@@ -318,11 +334,10 @@ const EventConfirmation = () => {
                 <button
                   onClick={handleConfirmRegistration}
                   disabled={!agreedToTerms || isRegistering || !selectedTicket?.available}
-                  className={`w-full py-3 px-4 rounded-lg font-medium text-sm transition-colors ${
-                    agreedToTerms && !isRegistering && selectedTicket?.available
-                      ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                      : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                  }`}
+                  className={`w-full py-3 px-4 rounded-lg font-medium text-sm transition-colors ${agreedToTerms && !isRegistering && selectedTicket?.available
+                    ? 'bg-blue-600 hover:bg-blue-700 text-white'
+                    : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                    }`}
                 >
                   {isRegistering ? (
                     <div className="flex items-center justify-center">

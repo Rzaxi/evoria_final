@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { 
-  ArrowLeft, 
-  Calendar, 
-  Clock, 
-  MapPin, 
-  Users, 
-  Edit, 
-  Trash2, 
+import {
+  ArrowLeft,
+  Calendar,
+  Clock,
+  MapPin,
+  Users,
+  Edit,
+  Trash2,
   UserCheck,
   Eye,
   DollarSign,
@@ -41,7 +41,7 @@ const EventDetail = () => {
         }
       });
       const data = await response.json();
-      
+
       if (data.success) {
         setEvent(data.data);
       } else {
@@ -57,24 +57,24 @@ const EventDetail = () => {
 
   const getStatusDisplay = (event) => {
     if (!event) return { text: 'Loading...', color: 'bg-gray-100 text-gray-600' };
-    
+
     if (event.status_event === 'draft') {
       return { text: 'Draft', color: 'bg-gray-100 text-gray-700' };
     }
-    
+
     if (event.status_event === 'cancelled') {
       return { text: 'Dibatalkan', color: 'bg-gray-200 text-gray-800' };
     }
-    
+
     if (event.status_event === 'completed') {
       return { text: 'Selesai', color: 'bg-gray-800 text-white' };
     }
-    
+
     const today = new Date();
     const eventDate = new Date(event.tanggal);
     today.setHours(0, 0, 0, 0);
     eventDate.setHours(0, 0, 0, 0);
-    
+
     if (eventDate < today) {
       return { text: 'Selesai', color: 'bg-gray-800 text-white' };
     } else if (eventDate.getTime() === today.getTime()) {
@@ -146,7 +146,7 @@ const EventDetail = () => {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <h2 className="text-2xl font-bold text-gray-900 mb-2">Event tidak ditemukan</h2>
-          <button 
+          <button
             onClick={handleBack}
             className="text-gray-600 hover:text-gray-900"
           >
@@ -338,7 +338,7 @@ const EventDetail = () => {
             {event.flyer_url && (
               <div className="bg-white rounded-lg p-6 border border-gray-200">
                 <h3 className="text-lg font-semibold text-gray-900 mb-4">Flyer Event</h3>
-                <img 
+                <img
                   src={`http://localhost:3000${event.flyer_url}`}
                   alt={event.judul}
                   className="w-full rounded-lg border border-gray-200"
@@ -369,10 +369,10 @@ const EventDetail = () => {
                 </div>
                 <div className="pt-2">
                   <div className="w-full bg-gray-100 rounded-full h-2.5">
-                    <div 
+                    <div
                       className="bg-gray-900 h-2.5 rounded-full transition-all duration-300"
-                      style={{ 
-                        width: `${Math.min(((event.registeredCount || 0) / event.kapasitas_peserta) * 100, 100)}%` 
+                      style={{
+                        width: `${Math.min(((event.registeredCount || 0) / event.kapasitas_peserta) * 100, 100)}%`
                       }}
                     ></div>
                   </div>

@@ -10,21 +10,26 @@ module.exports = (sequelize, DataTypes) => {
      * The `models/index` file will call this method automatically.
      */
     static associate(models) {
-      EventRegistration.belongsTo(models.User, { 
+      EventRegistration.belongsTo(models.User, {
         foreignKey: 'user_id',
         as: 'User'
       });
-      EventRegistration.belongsTo(models.Event, { 
+      EventRegistration.belongsTo(models.Event, {
         foreignKey: 'event_id',
         as: 'Event'
       });
       // Optional association - only if TicketCategory model exists
       if (models.TicketCategory) {
-        EventRegistration.belongsTo(models.TicketCategory, { 
+        EventRegistration.belongsTo(models.TicketCategory, {
           foreignKey: 'ticket_category_id',
           as: 'TicketCategory'
         });
       }
+      // Payment association
+      EventRegistration.belongsTo(models.Payment, {
+        foreignKey: 'payment_id',
+        as: 'Payment'
+      });
     }
   }
   EventRegistration.init({
@@ -53,6 +58,15 @@ module.exports = (sequelize, DataTypes) => {
       },
       comment: 'ID kategori tiket yang dipilih saat registrasi'
     },
+    payment_id: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      references: {
+        model: 'payments',
+        key: 'id'
+      },
+      comment: 'ID pembayaran untuk event berbayar, NULL untuk event gratis'
+    },
     sertifikat_url: {
       type: DataTypes.STRING,
       allowNull: true
@@ -75,6 +89,7 @@ module.exports = (sequelize, DataTypes) => {
   }, {
     sequelize,
     modelName: 'EventRegistration',
+    tableName: 'eventregistrations'
   });
   return EventRegistration;
 };

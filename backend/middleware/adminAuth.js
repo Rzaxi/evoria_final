@@ -11,7 +11,9 @@ const adminAuth = async (req, res, next) => {
     if (!token) {
       return res.status(401).json({
         success: false,
-        message: 'Access denied. No token provided.'
+        message: 'Access denied. No token provided.',
+        code: 'NO_TOKEN',
+        sessionExpired: true
       });
     }
 
@@ -30,7 +32,7 @@ const adminAuth = async (req, res, next) => {
     try {
       const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key');
       console.log('Admin auth - JWT decoded:', decoded);
-      
+
       // Check if user is admin
       if (decoded.role !== 'admin') {
         console.log('Admin auth - User role is not admin:', decoded.role);
@@ -45,9 +47,15 @@ const adminAuth = async (req, res, next) => {
 
     } catch (jwtError) {
       console.log('Admin auth - JWT verification failed:', jwtError.message);
+
+      // Check if token is expired
+      const isExpired = jwtError.name === 'TokenExpiredError';
+
       return res.status(401).json({
         success: false,
-        message: 'Invalid token.'
+        message: isExpired ? 'Session expired. Please login again.' : 'Invalid token.',
+        code: isExpired ? 'TOKEN_EXPIRED' : 'INVALID_TOKEN',
+        sessionExpired: isExpired
       });
     }
 

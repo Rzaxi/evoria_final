@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Calendar, Clock, MapPin, Users, ArrowRight, Star, CheckCircle, Sparkles, Play, ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import AnimatedSection from '../common/AnimatedSection';
+import axios from 'axios';
 
 const Hero = () => {
   const [currentCardIndex, setCurrentCardIndex] = useState(0); // Start from 0 (card 1)
@@ -10,6 +11,8 @@ const Hero = () => {
   const [cardOffset, setCardOffset] = useState(0);
   const [slidingOut, setSlidingOut] = useState(null);
   const [displayOrder, setDisplayOrder] = useState([1, 2, 3, 4, 0]); // Card display order: show 2,3,4,5 first (hide card 1 as it's background)
+  const [eventDestinations, setEventDestinations] = useState([]);
+  const [isDataReady, setIsDataReady] = useState(false);
 
   // Use ref to always have latest currentCardIndex
   const currentCardIndexRef = useRef(currentCardIndex);
@@ -17,57 +20,134 @@ const Hero = () => {
     currentCardIndexRef.current = currentCardIndex;
   }, [currentCardIndex]);
 
-  // Featured event destinations/categories - matching reference image
-  const eventDestinations = [
-    {
-      id: 1,
-      title: "NAGANO PREFECTURE",
-      region: "ASIA",
-      image: "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=300&h=400&fit=crop",
-      backgroundImage: "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=1920&h=1080&fit=crop",
-      description: "Experience traditional Japanese festivals and cultural celebrations in the heart of the Japanese Alps. From cherry blossom festivals to winter illuminations.",
-      shortDescription: "Music Festivals & Concerts"
-    },
-    {
-      id: 2,
-      title: "MARRAKECH MOROCCO",
-      region: "AFRICA",
-      image: "https://images.unsplash.com/photo-1539650116574-75c0c6d73f6e?w=300&h=400&fit=crop",
-      backgroundImage: "https://images.unsplash.com/photo-1539650116574-75c0c6d73f6e?w=1920&h=1080&fit=crop",
-      description: "Immerse yourself in the vibrant culture of Morocco with traditional music, dance, and art festivals in the enchanting red city.",
-      shortDescription: "Cultural Events & Arts"
-    },
-    {
-      id: 3,
-      title: "YOSEMITE NATIONAL",
-      region: "USA",
-      image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=300&h=400&fit=crop",
-      backgroundImage: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1920&h=1080&fit=crop",
-      description: "Join outdoor adventures and nature-focused events in one of America's most iconic national parks. Rock climbing, hiking, and stargazing events.",
-      shortDescription: "Adventure & Outdoor"
-    },
-    {
-      id: 4,
-      title: "LOS CABOS BEACH",
-      region: "MEXICO",
-      image: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=300&h=400&fit=crop",
-      backgroundImage: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=1920&h=1080&fit=crop",
-      description: "Enjoy beach parties, water sports, and sunset celebrations on the beautiful shores of Baja California Sur.",
-      shortDescription: "Beach Parties & Sports"
-    },
-    {
-      id: 5,
-      title: "SANTORINI GREECE",
-      region: "EUROPE",
-      image: "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?w=300&h=400&fit=crop",
-      backgroundImage: "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?w=1920&h=1080&fit=crop",
-      description: "Experience magical sunsets and traditional Greek celebrations on the stunning cliffs of Santorini. Wine festivals, cultural events, and breathtaking views.",
-      shortDescription: "Wine & Cultural Events"
-    }
-  ];
+  // Fetch 5 events from database immediately
+  useEffect(() => {
+    const fetchEvents = async () => {
+      try {
+        const response = await axios.get('http://localhost:3000/api/events', {
+          params: {
+            limit: 5,
+            page: 1
+          }
+        });
+
+        // Handle different response formats
+        let events = [];
+        if (response.data.data && response.data.data.events && Array.isArray(response.data.data.events)) {
+          events = response.data.data.events;
+        } else if (response.data.events && Array.isArray(response.data.events)) {
+          events = response.data.events;
+        } else if (Array.isArray(response.data)) {
+          events = response.data;
+        } else if (response.data.data && Array.isArray(response.data.data)) {
+          events = response.data.data;
+        }
+
+        // Transform even if less than 5 events
+        if (events.length > 0) {
+          // Pad with default if less than 5
+          while (events.length < 5) {
+            events.push({
+              id: `default-${events.length}`,
+              judul: 'Coming Soon',
+              kategori: 'Event',
+              flyer_url: null,
+              deskripsi: 'More events coming soon!'
+            });
+          }
+
+          const transformedEvents = events.slice(0, 5).map((event, index) => {
+            // Check if flyer_url already has http:// or starts with /
+            let imageUrl = "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=300&h=400&fit=crop";
+            let backgroundUrl = "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1920&h=1080&fit=crop";
+            
+            if (event.flyer_url) {
+              // If already has http://, use as is
+              if (event.flyer_url.startsWith('http://') || event.flyer_url.startsWith('https://')) {
+                imageUrl = event.flyer_url;
+                backgroundUrl = event.flyer_url;
+              } else {
+                // If starts with /, prepend base URL
+                imageUrl = `http://localhost:3000${event.flyer_url}`;
+                backgroundUrl = `http://localhost:3000${event.flyer_url}`;
+              }
+            }
+            
+            return {
+              id: event.id,
+              title: (event.judul || event.title || "EVENT").toUpperCase(),
+              region: (event.kategori || event.category || "CATEGORY").toUpperCase(),
+              image: imageUrl,
+              backgroundImage: backgroundUrl,
+              description: event.deskripsi || event.description || "Join this amazing event!",
+              shortDescription: event.judul || event.title || "Event"
+            };
+          });
+
+          setEventDestinations(transformedEvents);
+          setIsDataReady(true);
+        }
+      } catch (error) {
+        console.error('Error fetching events:', error);
+        // Set placeholder data on error
+        setEventDestinations([
+          {
+            id: 1,
+            title: "DISCOVER AMAZING EVENTS",
+            region: "FEATURED",
+            image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=300&h=400&fit=crop",
+            backgroundImage: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1920&h=1080&fit=crop",
+            description: "Join amazing events and workshops",
+            shortDescription: "Featured Event"
+          },
+          {
+            id: 2,
+            title: "PROFESSIONAL WORKSHOPS",
+            region: "BOOTCAMP",
+            image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=300&h=400&fit=crop",
+            backgroundImage: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1920&h=1080&fit=crop",
+            description: "Learn new skills from experts",
+            shortDescription: "Workshop"
+          },
+          {
+            id: 3,
+            title: "NETWORKING EVENTS",
+            region: "COMMUNITY",
+            image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=300&h=400&fit=crop",
+            backgroundImage: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1920&h=1080&fit=crop",
+            description: "Connect with professionals",
+            shortDescription: "Networking"
+          },
+          {
+            id: 4,
+            title: "TECH CONFERENCES",
+            region: "TECHNOLOGY",
+            image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=300&h=400&fit=crop",
+            backgroundImage: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1920&h=1080&fit=crop",
+            description: "Latest tech trends and innovations",
+            shortDescription: "Conference"
+          },
+          {
+            id: 5,
+            title: "SKILL DEVELOPMENT",
+            region: "TRAINING",
+            image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=300&h=400&fit=crop",
+            backgroundImage: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1920&h=1080&fit=crop",
+            description: "Boost your professional skills",
+            shortDescription: "Training"
+          }
+        ]);
+        setIsDataReady(true);
+      }
+    };
+
+    // Fetch immediately without delay
+    fetchEvents();
+  }, []);
 
   // Get current destination for background and content
   const getCurrentDestination = () => {
+    if (eventDestinations.length === 0) return null;
     const destination = eventDestinations[currentCardIndex % eventDestinations.length];
     return destination;
   };
@@ -124,6 +204,9 @@ const Hero = () => {
 
   // Auto-rotate cards with infinite loop and initial delay
   useEffect(() => {
+    // Only start auto-rotate after data is ready
+    if (!isDataReady) return;
+
     // Initial delay of 2 seconds before starting animation
     const initialTimeout = setTimeout(() => {
       const interval = setInterval(() => {
@@ -135,22 +218,16 @@ const Hero = () => {
     }, 2000);
 
     return () => clearTimeout(initialTimeout);
-  }, []);
+  }, [isDataReady]);
 
   const prevCards = () => {
     if (!isTransitioning) {
       setIsTransitioning(true);
 
-      if (showOriginalBackground) {
-        setShowOriginalBackground(false);
-        setCurrentCardIndex(4); // Last card becomes background
-        setSlidingOut(4);
-      } else {
-        // Get rightmost card and make it background
-        const rightmostCard = (getLeftmostCardIndex() + 4) % eventDestinations.length;
-        setCurrentCardIndex(rightmostCard);
-        setSlidingOut(rightmostCard);
-      }
+      // Get rightmost card and make it background
+      const rightmostCard = (getLeftmostCardIndex() + 4) % eventDestinations.length;
+      setCurrentCardIndex(rightmostCard);
+      setSlidingOut(rightmostCard);
 
       setTimeout(() => {
         // Slide cards right
@@ -170,7 +247,7 @@ const Hero = () => {
   };
 
   return (
-    <section className="relative min-h-screen w-full overflow-hidden" style={{ boxShadow: 'none !important' }}>
+    <section className={`relative min-h-screen w-full overflow-hidden transition-opacity duration-500 ${!isDataReady ? 'opacity-0' : 'opacity-100'}`} style={{ boxShadow: 'none !important' }}>
       {/* Animated Background with Framer Motion */}
       <AnimatePresence mode="wait">
         <motion.div
@@ -184,7 +261,7 @@ const Hero = () => {
           }}
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
           style={{
-            backgroundImage: `url('${getCurrentDestination()?.backgroundImage || eventDestinations[0].backgroundImage}')`,
+            backgroundImage: `url('${getCurrentDestination()?.backgroundImage || eventDestinations[0]?.backgroundImage || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1920&h=1080&fit=crop'}')`,
             willChange: 'opacity'
           }}
         />
@@ -279,31 +356,32 @@ const Hero = () => {
                     filter: { duration: 0.6 }
                   }}
                 >
-                  <div className="mb-4 sm:mb-6">
-                    <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl 2xl:text-8xl font-bold text-white leading-[0.9] tracking-tight">
-                      {getCurrentDestination()?.title || "LOADING..."}
-                    </h1>
-                  </div>
-
-                  {/* Small region label */}
-                  <div className="mb-4 sm:mb-6 lg:mb-8">
-                    <span className="text-white/80 text-sm sm:text-base lg:text-lg font-medium tracking-wider uppercase">
+                  {/* Small region label - moved to top */}
+                  <div className="mb-3 sm:mb-4">
+                    <span className="text-white/80 text-xs sm:text-sm lg:text-base font-medium tracking-wider uppercase">
                       {getCurrentDestination()?.region || "LOADING..."}
                     </span>
                   </div>
 
-                  {/* Dynamic description */}
-                  <div className="mb-6 sm:mb-8">
-                    <p className="text-white/90 text-sm sm:text-base lg:text-lg leading-relaxed max-w-sm sm:max-w-md mx-auto lg:mx-0">
+                  {/* Title with better formatting */}
+                  <div className="mb-4 sm:mb-6 lg:mb-8">
+                    <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold text-white leading-tight tracking-tight break-words">
+                      {getCurrentDestination()?.title || "LOADING..."}
+                    </h1>
+                  </div>
+
+                  {/* Dynamic description with fixed height */}
+                  <div className="mb-6 sm:mb-8 h-20 sm:h-24 lg:h-28">
+                    <p className="text-white/90 text-sm sm:text-base lg:text-lg leading-relaxed max-w-sm sm:max-w-md lg:max-w-lg mx-auto lg:mx-0 line-clamp-3">
                       {getCurrentDestination()?.description || "Loading event description..."}
                     </p>
                   </div>
                 </motion.div>
               </AnimatePresence>
 
-              {/* Rounded button with play icon */}
+              {/* Rounded button with play icon - links to specific event */}
               <Link
-                to="/events"
+                to={`/events/${getCurrentDestination()?.id || ''}`}
                 className="inline-flex items-center justify-center bg-white/20 backdrop-blur-sm text-white font-semibold px-6 sm:px-8 py-3 sm:py-4 rounded-full border border-white/30 hover:bg-white/30 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 group text-sm sm:text-base"
               >
                 <Play className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3 group-hover:scale-110 transition-transform" />
@@ -334,6 +412,9 @@ const Hero = () => {
                     {displayOrder.map((cardIndex, position) => {
                       const destination = eventDestinations[cardIndex];
                       const originalIndex = cardIndex;
+
+                      // Skip if destination doesn't exist
+                      if (!destination) return null;
 
                       // Show transformation animation for card that will become background
                       if (originalIndex === slidingOut && slidingOut !== null) {
@@ -436,9 +517,6 @@ const Hero = () => {
                           }}
                           onClick={() => {
                             if (!isTransitioning) {
-                              if (showOriginalBackground) {
-                                setShowOriginalBackground(false);
-                              }
                               setIsTransitioning(true);
                               setCurrentCardIndex(originalIndex);
                               setSlidingOut(originalIndex);

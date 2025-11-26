@@ -9,17 +9,17 @@ const organizerApi = {
     const searchParams = new URLSearchParams();
     if (params.search) searchParams.append('search', params.search);
     if (params.status && params.status !== 'all') searchParams.append('status', params.status);
-    
+
     const queryString = searchParams.toString();
     return api.get(`/organizer/events${queryString ? `?${queryString}` : ''}`);
   },
 
   getEventById: (id) => api.get(`/organizer/events/${id}`),
-  
+
   createEvent: (eventData) => api.post('/organizer/events', eventData),
-  
+
   updateEvent: (id, eventData) => api.put(`/organizer/events/${id}`, eventData),
-  
+
   deleteEvent: (id) => api.delete(`/organizer/events/${id}`),
 
   // Participants
@@ -28,7 +28,7 @@ const organizerApi = {
     if (params.search) searchParams.append('search', params.search);
     if (params.event_id) searchParams.append('event_id', params.event_id);
     if (params.status) searchParams.append('status', params.status);
-    
+
     const queryString = searchParams.toString();
     return api.get(`/organizer/participants${queryString ? `?${queryString}` : ''}`);
   },

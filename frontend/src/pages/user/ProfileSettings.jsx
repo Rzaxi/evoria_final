@@ -68,7 +68,7 @@ const ProfileSettings = () => {
           'Authorization': `Bearer ${token}`
         }
       });
-      
+
       if (response.ok) {
         const data = await response.json();
         // Extract events from bookmark data
@@ -94,7 +94,7 @@ const ProfileSettings = () => {
     try {
       const response = await userAPI.getMyCertificates();
       console.log('Certificates response:', response.data);
-      
+
       if (response.data.success) {
         setCertificates(response.data.data || []);
       } else {
@@ -121,7 +121,7 @@ const ProfileSettings = () => {
     try {
       await userAPI.updateProfile(profile);
       toast.success('Profile berhasil diperbarui');
-      
+
       // Update localStorage
       const user = JSON.parse(localStorage.getItem('user'));
       const updatedUser = { ...user, ...profile };
@@ -135,7 +135,7 @@ const ProfileSettings = () => {
 
   const handlePasswordChange = async (e) => {
     e.preventDefault();
-    
+
     if (passwords.newPassword !== passwords.confirmPassword) {
       toast.error('Password baru tidak cocok');
       return;
@@ -148,9 +148,10 @@ const ProfileSettings = () => {
 
     setIsSaving(true);
     try {
+      // Send data with correct field names that backend expects
       await authAPI.changePassword({
-        oldPassword: passwords.oldPassword,
-        newPassword: passwords.newPassword
+        current_password: passwords.oldPassword,
+        new_password: passwords.newPassword
       });
       toast.success('Password berhasil diubah');
       setPasswords({ oldPassword: '', newPassword: '', confirmPassword: '' });
@@ -165,7 +166,7 @@ const ProfileSettings = () => {
     switch (activeTab) {
       case 'edit-profile':
         return (
-          <EditProfile 
+          <EditProfile
             profile={profile}
             setProfile={setProfile}
             handleProfileUpdate={handleProfileUpdate}
@@ -175,7 +176,7 @@ const ProfileSettings = () => {
 
       case 'password':
         return (
-          <PasswordSettings 
+          <PasswordSettings
             passwords={passwords}
             setPasswords={setPasswords}
             showOldPassword={showOldPassword}

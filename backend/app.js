@@ -29,6 +29,8 @@ var usersRouter = require('./routes/users');
 var apiRouter = require('./routes/api');
 var adminRouter = require('./routes/admin');
 var organizerRouter = require('./routes/organizer');
+var paymentRouter = require('./routes/payment');
+var webhookRouter = require('./routes/webhook');
 
 var app = express();
 
@@ -58,13 +60,18 @@ app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: false, limit: '50mb' }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Serve uploads from public/uploads for admin/api uploads
+app.use('/uploads', express.static(path.join(__dirname, 'public/uploads')));
+// Also serve organizer uploads from uploads folder
+app.use('/organizer-uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Routes
 app.use('/', indexRouter);
 app.use('/users', usersRouter);
 app.use('/admin', adminRouter);  // Admin routes di luar /api
 app.use('/api/organizer', organizerRouter);  // Organizer routes
+app.use('/api/payment', paymentRouter);  // Payment routes
+app.use('/webhook', webhookRouter);  // Webhook routes (no /api prefix)
 app.use('/api', apiRouter);
 
 // catch 404 and forward to error handler

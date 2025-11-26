@@ -33,9 +33,9 @@ const register = async (req, res) => {
     const saltRounds = 12;
     const password_hash = await bcrypt.hash(password, saltRounds);
 
-    // Generate verification token
+    // Generate verification token (expires in 5 minutes)
     const verification_token = generateVerificationToken();
-    const verification_expiry = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+    const verification_expiry = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
 
     // Create user
     const user = await User.create({
@@ -332,6 +332,7 @@ const getUserHistory = async (req, res) => {
       include: [
         {
           model: Event,
+          as: 'Event',
           required: true,
           attributes: ['id', 'judul', 'tanggal', 'waktu_mulai', 'waktu_selesai', 'lokasi', 'kategori', 'flyer_url', 'deskripsi', 'memberikan_sertifikat', 'durasi_hari', 'tanggal_selesai']
         }
@@ -379,26 +380,16 @@ const getUserHistory = async (req, res) => {
       };
     });
 
-    res.json(events);
+    res.json({
+      success: true,
+      data: events
+    });
 
   } catch (error) {
     console.error('Get user history error:', error);
     res.status(500).json({ message: 'Failed to retrieve user events.', error: error.message });
   }
 };
-
-// Validation rules
-const registerValidation = [
-  body('nama_lengkap').notEmpty().withMessage('Nama lengkap diperlukan'),
-  body('email').isEmail().withMessage('Email tidak valid'),
-  body('no_handphone').notEmpty().withMessage('Nomor handphone diperlukan'),
-  body('password').isLength({ min: 6 }).withMessage('Password minimal 6 karakter')
-];
-
-const loginValidation = [
-  body('email').isEmail().withMessage('Email tidak valid'),
-  body('password').notEmpty().withMessage('Password diperlukan')
-];
 
 // Get user profile
 const getUserProfile = async (req, res) => {
@@ -632,9 +623,9 @@ const generateNewToken = async (req, res) => {
       return res.status(400).json({ message: 'Email sudah diverifikasi' });
     }
 
-    // Generate new token
+    // Generate new token (expires in 5 minutes)
     const verification_token = generateVerificationToken();
-    const verification_expiry = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+    const verification_expiry = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
 
     await user.update({
       verification_token,
@@ -672,8 +663,6 @@ module.exports = {
   getUserProfile,
   updateUserProfile,
   changePassword,
-  registerValidation,
-  loginValidation,
   debugUsers,
   generateNewToken,
   forceVerifyUser,

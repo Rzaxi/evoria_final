@@ -72,7 +72,10 @@ module.exports = (sequelize, DataTypes) => {
         'bootcamp',
         'pelatihan',
         'konser',
-        'kompetisi'
+        'kompetisi',
+        'seminar',
+        'workshop',
+        'lainnya'
       ),
       allowNull: false,
       defaultValue: 'webinar'
@@ -130,6 +133,7 @@ module.exports = (sequelize, DataTypes) => {
   }, {
     sequelize,
     modelName: 'Event',
+    tableName: 'events'
   });
   return Event;
 };

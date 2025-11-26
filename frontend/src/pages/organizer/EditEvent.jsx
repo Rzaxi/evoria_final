@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { 
-  ArrowLeft, Save, Calendar, Clock, MapPin, Users, Tag, 
+import {
+  ArrowLeft, Save, Calendar, Clock, MapPin, Users, Tag,
   Image as ImageIcon, Award, FileText, AlertCircle, Plus, Trash2, Percent
 } from 'lucide-react';
 import { organizerAPI } from '../../services/organizerApi';
@@ -12,7 +12,14 @@ const EditEvent = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  
+
+  // Get minimum date (H+3 from today)
+  const getMinDate = () => {
+    const date = new Date();
+    date.setDate(date.getDate() + 3); // Add 3 days for H-3 rule
+    return date.toISOString().split('T')[0];
+  };
+
   // Form state
   const [formData, setFormData] = useState({
     judul: '',
@@ -62,10 +69,10 @@ const EditEvent = () => {
     try {
       setLoading(true);
       const response = await organizerAPI.getEventById(eventId);
-      
+
       if (response.data.success) {
         const event = response.data.data;
-        
+
         // Format dates for input fields
         const formatDate = (dateString) => {
           if (!dateString) return '';
@@ -101,18 +108,18 @@ const EditEvent = () => {
         console.log('Event data received:', event);
         console.log('Flyer URL:', event.flyer_url);
         console.log('Certificate Template:', event.sertifikat_template);
-        
+
         if (event.flyer_url) {
-          const flyerUrl = event.flyer_url.startsWith('/') 
-            ? `http://localhost:3000${event.flyer_url}` 
+          const flyerUrl = event.flyer_url.startsWith('/')
+            ? `http://localhost:3000${event.flyer_url}`
             : `http://localhost:3000/${event.flyer_url}`;
           console.log('Setting flyer preview:', flyerUrl);
           setFlyerPreview(flyerUrl);
         }
-        
+
         if (event.sertifikat_template) {
-          const certUrl = event.sertifikat_template.startsWith('/') 
-            ? `http://localhost:3000${event.sertifikat_template}` 
+          const certUrl = event.sertifikat_template.startsWith('/')
+            ? `http://localhost:3000${event.sertifikat_template}`
             : `http://localhost:3000/${event.sertifikat_template}`;
           console.log('Setting certificate preview:', certUrl);
           setCertificatePreview(certUrl);
@@ -121,7 +128,7 @@ const EditEvent = () => {
         // Convert existing biaya to ticket categories
         // For backward compatibility, we convert single biaya field to ticket tiers format
         const existingPrice = parseFloat(event.biaya) || 0;
-        
+
         if (existingPrice === 0) {
           // Free event - show only Regular ticket (free)
           setTicketCategories([
@@ -153,7 +160,7 @@ const EditEvent = () => {
             }
           ]);
         }
-        
+
         console.log('Loaded ticket categories from biaya:', existingPrice);
       }
     } catch (error) {
@@ -206,21 +213,21 @@ const EditEvent = () => {
   const handleTicketChange = (ticketId, field, value) => {
     setTicketCategories(prev => prev.map(ticket => {
       if (ticket.id !== ticketId) return ticket;
-      
+
       const updated = { ...ticket, [field]: value };
-      
+
       // Auto-calculate price when originalPrice or discount changes
       if (field === 'originalPrice' || field === 'discount') {
         const original = field === 'originalPrice' ? value : ticket.originalPrice;
         const discount = field === 'discount' ? value : ticket.discount;
-        
+
         if (original > 0 && discount > 0) {
           updated.price = calculateDiscountedPrice(original, discount);
         } else {
           updated.price = original;
         }
       }
-      
+
       return updated;
     }));
   };
@@ -277,7 +284,7 @@ const EditEvent = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     // Validation
     if (!formData.judul || !formData.tanggal || !formData.lokasi) {
       toast.error('Mohon lengkapi semua field yang wajib diisi');
@@ -289,7 +296,7 @@ const EditEvent = () => {
 
       // Get default ticket price for backward compatibility with biaya field
       const defaultTicket = ticketCategories.find(ticket => ticket.isDefault);
-      const defaultPrice = defaultTicket.discount > 0 && defaultTicket.originalPrice > 0 
+      const defaultPrice = defaultTicket.discount > 0 && defaultTicket.originalPrice > 0
         ? calculateDiscountedPrice(defaultTicket.originalPrice, defaultTicket.discount)
         : defaultTicket.price;
 
@@ -298,7 +305,7 @@ const EditEvent = () => {
 
       // Prepare FormData
       const submitData = new FormData();
-      
+
       // Add all form fields
       Object.keys(formData).forEach(key => {
         if (key === 'memberikan_sertifikat') {
@@ -466,7 +473,8 @@ const EditEvent = () => {
                     name="tanggal"
                     value={formData.tanggal}
                     onChange={handleInputChange}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    min={getMinDate()}
+                    className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
                     required
                   />
                 </div>
@@ -480,7 +488,8 @@ const EditEvent = () => {
                     name="tanggal_selesai"
                     value={formData.tanggal_selesai}
                     onChange={handleInputChange}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    min={formData.tanggal || getMinDate()}
+                    className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
                   />
                 </div>
               </div>
@@ -553,16 +562,15 @@ const EditEvent = () => {
                 Tambah Tiket
               </button>
             </div>
-            
+
             <div className="space-y-4">
               {ticketCategories.map((ticket) => (
                 <div
                   key={ticket.id}
-                  className={`border-2 rounded-xl p-4 transition-all ${
-                    ticket.isDefault 
-                      ? 'border-blue-500 bg-blue-50' 
+                  className={`border-2 rounded-xl p-4 transition-all ${ticket.isDefault
+                      ? 'border-blue-500 bg-blue-50'
                       : 'border-gray-200 hover:border-gray-300'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex-1">
@@ -593,7 +601,7 @@ const EditEvent = () => {
                         placeholder="Deskripsi tiket..."
                       />
                     </div>
-                    
+
                     <div className="flex items-center gap-2 ml-4">
                       <div className="text-right">
                         {ticket.discount > 0 && ticket.originalPrice > 0 ? (
@@ -611,7 +619,7 @@ const EditEvent = () => {
                           </div>
                         )}
                       </div>
-                      
+
                       {!ticket.isDefault && (
                         <button
                           type="button"
@@ -642,7 +650,7 @@ const EditEvent = () => {
                       />
                       <p className="text-xs text-gray-500 mt-1">Tanpa "Rp" atau titik</p>
                     </div>
-                    
+
                     <div>
                       <label className="block text-xs font-medium text-gray-700 mb-1">
                         Diskon (%)
@@ -661,7 +669,7 @@ const EditEvent = () => {
                       />
                       <p className="text-xs text-gray-500 mt-1">Harga otomatis update</p>
                     </div>
-                    
+
                     <div>
                       <label className="block text-xs font-medium text-gray-700 mb-1">
                         Kuota
@@ -678,7 +686,7 @@ const EditEvent = () => {
                         min="1"
                       />
                     </div>
-                    
+
                     <div className="flex items-end">
                       {!ticket.isDefault && (
                         <button

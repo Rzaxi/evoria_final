@@ -5,7 +5,6 @@ import Hero from 'src/components/home/Hero';
 import AdvantagesSection from 'src/components/home/AdvantagesSection';
 import TestimonialSection from 'src/components/home/TestimonialSection';
 import EventCard from 'src/components/event/EventCard';
-import MobileAppSection from 'src/components/home/MobileAppSection';
 import Sponsored from 'src/components/home/Sponsored';
 import PageTransition from 'src/components/common/PageTransition';
 import AnimatedSection from 'src/components/common/AnimatedSection';
@@ -158,12 +157,7 @@ const Home = () => {
           </section>
         </AnimatedSection>
 
-        {/* Mobile App Section */}
-        <AnimatedSection animation="fade-up" delay={200}>
-          <section id="mobile-app">
-            <MobileAppSection />
-          </section>
-        </AnimatedSection>
+        
 
       </div>
 

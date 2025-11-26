@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Award, 
-  Users, 
-  CheckCircle, 
-  XCircle, 
+import {
+  Award,
+  Users,
+  CheckCircle,
+  XCircle,
   Download,
   FileText,
   Calendar,
@@ -33,7 +33,7 @@ const CertificateManagement = () => {
     try {
       setLoading(true);
       const response = await organizerApi.getCertificateEvents();
-      
+
       if (response.data.success) {
         setEvents(response.data.data);
       }
@@ -49,7 +49,7 @@ const CertificateManagement = () => {
     try {
       setLoading(true);
       const response = await organizerApi.getEventParticipantsForCertificate(eventId);
-      
+
       if (response.data.success) {
         setParticipants(response.data.data.participants);
         setSummary(response.data.data.summary);
@@ -68,7 +68,7 @@ const CertificateManagement = () => {
     try {
       setGenerating(true);
       const response = await organizerApi.generateCertificate(selectedEvent.id, userId);
-      
+
       if (response.data.success) {
         toast.success('Sertifikat berhasil digenerate!');
         // Reload participants to update status
@@ -84,11 +84,11 @@ const CertificateManagement = () => {
 
   const generateAllCertificates = async () => {
     if (!selectedEvent) return;
-    
+
     try {
       setGenerating(true);
       const response = await organizerApi.bulkGenerateCertificates(selectedEvent.id);
-      
+
       if (response.data.success) {
         toast.success('Semua sertifikat berhasil digenerate');
         loadParticipants(selectedEvent.id); // Reload data
@@ -116,7 +116,7 @@ const CertificateManagement = () => {
     try {
       setLoading(true);
       const response = await organizerApi.fixCertificateData();
-      
+
       if (response.data.success) {
         toast.success(response.data.message);
         loadEvents(); // Reload events to see updated counts
@@ -133,7 +133,7 @@ const CertificateManagement = () => {
     try {
       setGenerating(true);
       const response = await organizerApi.bulkGenerateCertificates(selectedEvent.id);
-      
+
       if (response.data.success) {
         const { generated, failed } = response.data.data;
         if (failed > 0) {
@@ -160,6 +160,34 @@ const CertificateManagement = () => {
     });
   };
 
+  const getEventStatus = (event) => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const eventStart = new Date(event.tanggal);
+    eventStart.setHours(0, 0, 0, 0);
+
+    const eventEnd = new Date(event.tanggal_selesai || event.tanggal);
+    eventEnd.setHours(23, 59, 59, 999);
+
+    if (today < eventStart) {
+      return {
+        status: 'Akan Datang',
+        className: 'bg-blue-100 text-blue-700'
+      };
+    } else if (today > eventEnd) {
+      return {
+        status: 'Selesai',
+        className: 'bg-gray-100 text-gray-700'
+      };
+    } else {
+      return {
+        status: 'Berlangsung',
+        className: 'bg-green-100 text-green-700'
+      };
+    }
+  };
+
   // Events List View
   const EventsView = () => (
     <div>
@@ -172,7 +200,7 @@ const CertificateManagement = () => {
           <h1 className="text-3xl font-bold text-gray-900">Manajemen Sertifikat</h1>
         </div>
         <p className="text-gray-600">Kelola dan generate sertifikat untuk peserta event Anda</p>
-        
+
         {/* Debug buttons */}
         <div className="flex space-x-2 mt-4">
           <button
@@ -253,7 +281,8 @@ const CertificateManagement = () => {
             {events.map((event) => {
               const totalParticipants = parseInt(event.total_participants || 0);
               const totalIssued = parseInt(event.total_issued || 0);
-              const progress = totalParticipants > 0 ? (totalIssued / totalParticipants) * 100 : 0;
+              const progress = totalParticipants > 0 ? Math.min((totalIssued / totalParticipants) * 100, 100) : 0;
+              const eventStatus = getEventStatus(event);
 
               return (
                 <div
@@ -263,8 +292,13 @@ const CertificateManagement = () => {
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
-                      <h3 className="text-lg font-bold text-gray-900 mb-2">{event.judul}</h3>
-                      
+                      <div className="flex items-center justify-between mb-2">
+                        <h3 className="text-lg font-bold text-gray-900">{event.judul}</h3>
+                        <div className={`px-3 py-1 rounded-full text-xs font-medium ${eventStatus.className}`}>
+                          {eventStatus.status}
+                        </div>
+                      </div>
+
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                         <div className="flex items-center text-sm text-gray-600">
                           <Calendar className="w-4 h-4 mr-2" />
@@ -300,18 +334,6 @@ const CertificateManagement = () => {
                         </div>
                       </div>
                     </div>
-
-                    <div className="ml-6">
-                      <div className={`px-3 py-1 rounded-full text-xs font-medium ${
-                        progress === 100
-                          ? 'bg-green-100 text-green-700'
-                          : progress > 0
-                          ? 'bg-yellow-100 text-yellow-700'
-                          : 'bg-gray-100 text-gray-700'
-                      }`}>
-                        {progress === 100 ? 'Selesai' : progress > 0 ? 'Berlangsung' : 'Belum Mulai'}
-                      </div>
-                    </div>
                   </div>
                 </div>
               );
@@ -344,7 +366,7 @@ const CertificateManagement = () => {
             <h1 className="text-2xl font-bold text-gray-900 mb-1">{selectedEvent?.judul}</h1>
             <p className="text-gray-600">Kelola sertifikat peserta event ini</p>
           </div>
-          
+
           {summary && summary.pending > 0 && (
             <button
               onClick={bulkGenerateCertificates}
@@ -427,11 +449,10 @@ const CertificateManagement = () => {
                     <div className="text-sm text-gray-600">{participant.email}</div>
                   </td>
                   <td className="px-6 py-4 text-center">
-                    <div className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${
-                      participant.is_eligible
-                        ? 'bg-green-100 text-green-700'
-                        : 'bg-red-100 text-red-700'
-                    }`}>
+                    <div className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${participant.is_eligible
+                      ? 'bg-green-100 text-green-700'
+                      : 'bg-red-100 text-red-700'
+                      }`}>
                       {participant.attendance_count}/{selectedEvent?.durasi_hari}
                     </div>
                   </td>

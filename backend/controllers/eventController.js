@@ -351,6 +351,28 @@ const registerForEvent = async (req, res) => {
       return res.status(404).json({ message: 'Event tidak ditemukan' });
     }
 
+    // Check if event has ended
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    let eventEndDate;
+    if (event.tanggal_selesai) {
+      eventEndDate = new Date(event.tanggal_selesai);
+    } else if (event.durasi_hari && event.durasi_hari > 1) {
+      eventEndDate = new Date(event.tanggal);
+      eventEndDate.setDate(eventEndDate.getDate() + event.durasi_hari - 1);
+    } else {
+      eventEndDate = new Date(event.tanggal);
+    }
+
+    eventEndDate.setHours(23, 59, 59, 999);
+
+    if (today > eventEndDate) {
+      return res.status(400).json({
+        message: 'Event telah berakhir. Pendaftaran tidak dapat dilakukan.'
+      });
+    }
+
     // Check if user is already registered
     const existingRegistration = await EventRegistration.findOne({
       where: {

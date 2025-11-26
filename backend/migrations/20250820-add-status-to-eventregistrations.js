@@ -3,7 +3,7 @@
 module.exports = {
   async up(queryInterface, Sequelize) {
     await queryInterface.addColumn('EventRegistrations', 'status', {
-      type: Sequelize.ENUM('pending', 'confirmed', 'cancelled'),
+      type: Sequelize.ENUM('pending', 'confirmed', 'cancelled', 'attended'),
       defaultValue: 'confirmed',
       allowNull: false
     });

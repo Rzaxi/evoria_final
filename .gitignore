@@ -161,3 +161,7 @@ src/context/
 src/styles/
 *.debug.jsx
 *.temp.jsx
+
+# Vite build artifacts
+*.timestamp-*.mjs
+vite.config.js.timestamp-*

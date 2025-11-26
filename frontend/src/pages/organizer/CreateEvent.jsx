@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Calendar, 
-  Clock, 
-  MapPin, 
-  Users, 
-  DollarSign, 
+import {
+  Calendar,
+  Clock,
+  MapPin,
+  Users,
+  DollarSign,
   FileText,
   Save,
   ArrowLeft,
@@ -25,6 +25,13 @@ import { toast } from 'react-toastify';
 const CreateEvent = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+
+  // Get minimum date (H+3 from today)
+  const getMinDate = () => {
+    const date = new Date();
+    date.setDate(date.getDate() + 3); // Add 3 days for H-3 rule
+    return date.toISOString().split('T')[0];
+  };
   const [flyerFile, setFlyerFile] = useState(null);
   const [flyerPreview, setFlyerPreview] = useState(null);
   const [certificateFile, setCertificateFile] = useState(null);
@@ -127,14 +134,14 @@ const CreateEvent = () => {
 
   // Update certificate element position/style
   const updateCertificateElement = (id, updates) => {
-    setCertificateElements(prev => prev.map(el => 
+    setCertificateElements(prev => prev.map(el =>
       el.id === id ? { ...el, ...updates } : el
     ));
   };
 
   const handleTicketChange = (ticketId, field, value) => {
-    setTicketCategories(prev => prev.map(ticket => 
-      ticket.id === ticketId 
+    setTicketCategories(prev => prev.map(ticket =>
+      ticket.id === ticketId
         ? { ...ticket, [field]: value }
         : ticket
     ));
@@ -178,7 +185,7 @@ const CreateEvent = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (!formData.judul || !formData.tanggal || !formData.waktu_mulai || !formData.lokasi) {
       toast.error('Mohon lengkapi semua field yang wajib diisi');
       return;
@@ -198,42 +205,42 @@ const CreateEvent = () => {
 
     try {
       setLoading(true);
-      
+
       // Calculate total capacity from all tickets
       const totalCapacity = ticketCategories.reduce((total, ticket) => total + ticket.quota, 0);
-      
+
       // Get default ticket price for backward compatibility
       const defaultTicket = ticketCategories.find(ticket => ticket.isDefault);
-      const defaultPrice = defaultTicket.discount > 0 && defaultTicket.originalPrice > 0 
+      const defaultPrice = defaultTicket.discount > 0 && defaultTicket.originalPrice > 0
         ? calculateDiscountedPrice(defaultTicket.originalPrice, defaultTicket.discount)
         : defaultTicket.price;
 
       // Create FormData for file upload
       const formDataToSend = new FormData();
-      
+
       // Append all form fields
       Object.keys(formData).forEach(key => {
         formDataToSend.append(key, formData[key]);
       });
-      
+
       // Append additional fields
       formDataToSend.append('kapasitas_peserta', totalCapacity);
       formDataToSend.append('biaya', defaultPrice);
       formDataToSend.append('ticketCategories', JSON.stringify(ticketCategories));
-      
+
       // Append files if they exist
       if (flyerFile) {
         formDataToSend.append('flyer', flyerFile);
       }
-      
+
       if (certificateFile) {
         formDataToSend.append('certificate_template', certificateFile);
         // Save certificate element positions
         formDataToSend.append('certificate_elements', JSON.stringify(certificateElements));
       }
-      
+
       const response = await organizerApi.createEvent(formDataToSend);
-      
+
       if (response.data.success) {
         toast.success('Event berhasil dibuat!');
         navigate('/organizer/events');
@@ -275,7 +282,7 @@ const CreateEvent = () => {
           {/* Basic Information */}
           <div className="bg-white rounded-2xl border border-gray-100 p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-6">Informasi Dasar</h2>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -344,7 +351,7 @@ const CreateEvent = () => {
           {/* Date & Time */}
           <div className="bg-white rounded-2xl border border-gray-100 p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-6">Waktu & Lokasi</h2>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -356,6 +363,7 @@ const CreateEvent = () => {
                   name="tanggal"
                   value={formData.tanggal}
                   onChange={handleInputChange}
+                  min={getMinDate()}
                   className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   required
                 />
@@ -386,6 +394,7 @@ const CreateEvent = () => {
                   name="tanggal_selesai"
                   value={formData.tanggal_selesai}
                   onChange={handleInputChange}
+                  min={formData.tanggal || getMinDate()}
                   className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
@@ -438,16 +447,15 @@ const CreateEvent = () => {
                 Tambah Tiket
               </button>
             </div>
-            
+
             <div className="space-y-4">
               {ticketCategories.map((ticket) => (
                 <div
                   key={ticket.id}
-                  className={`border-2 rounded-xl p-4 transition-all ${
-                    ticket.isDefault 
-                      ? 'border-blue-500 bg-blue-50' 
+                  className={`border-2 rounded-xl p-4 transition-all ${ticket.isDefault
+                      ? 'border-blue-500 bg-blue-50'
                       : 'border-gray-200 hover:border-gray-300'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex-1">
@@ -478,7 +486,7 @@ const CreateEvent = () => {
                         placeholder="Deskripsi tiket..."
                       />
                     </div>
-                    
+
                     <div className="flex items-center gap-2 ml-4">
                       <div className="text-right">
                         {ticket.discount > 0 && ticket.originalPrice > 0 ? (
@@ -496,7 +504,7 @@ const CreateEvent = () => {
                           </div>
                         )}
                       </div>
-                      
+
                       {!ticket.isDefault && (
                         <button
                           type="button"
@@ -524,7 +532,7 @@ const CreateEvent = () => {
                         min="0"
                       />
                     </div>
-                    
+
                     <div>
                       <label className="block text-xs font-medium text-gray-700 mb-1">
                         Diskon (%)
@@ -539,7 +547,7 @@ const CreateEvent = () => {
                         max="100"
                       />
                     </div>
-                    
+
                     <div>
                       <label className="block text-xs font-medium text-gray-700 mb-1">
                         Kuota
@@ -553,7 +561,7 @@ const CreateEvent = () => {
                         min="1"
                       />
                     </div>
-                    
+
                     <div className="flex items-end">
                       {!ticket.isDefault && (
                         <button
@@ -685,20 +693,19 @@ const CreateEvent = () => {
                       <div>
                         {/* Preview with Editable Elements */}
                         <div className="relative bg-gray-50 rounded-lg mb-4" style={{ minHeight: '400px' }}>
-                          <img 
-                            src={certificatePreview} 
-                            alt="Certificate Preview" 
+                          <img
+                            src={certificatePreview}
+                            alt="Certificate Preview"
                             className="w-full h-auto rounded-lg"
                             draggable={false}
                           />
-                          
+
                           {/* Overlay Elements */}
                           {certificateElements.map((element) => (
                             <div
                               key={element.id}
-                              className={`absolute cursor-pointer transition-all ${
-                                selectedElement?.id === element.id ? 'ring-2 ring-blue-500 bg-blue-50 bg-opacity-50' : 'hover:ring-1 hover:ring-gray-400'
-                              }`}
+                              className={`absolute cursor-pointer transition-all ${selectedElement?.id === element.id ? 'ring-2 ring-blue-500 bg-blue-50 bg-opacity-50' : 'hover:ring-1 hover:ring-gray-400'
+                                }`}
                               style={{
                                 left: `${element.x}%`,
                                 top: `${element.y}%`,
@@ -714,7 +721,7 @@ const CreateEvent = () => {
                               {element.label}
                             </div>
                           ))}
-                          
+
                           <button
                             type="button"
                             onClick={() => {
@@ -732,7 +739,7 @@ const CreateEvent = () => {
                         {selectedElement && (
                           <div className="bg-white border border-gray-200 rounded-lg p-4 text-left">
                             <h4 className="font-medium text-gray-900 mb-3">Atur: {selectedElement.label}</h4>
-                            
+
                             <div className="space-y-3">
                               {/* Position X */}
                               <div>
@@ -836,7 +843,7 @@ const CreateEvent = () => {
           {/* Media & Files */}
           <div className="bg-white rounded-2xl border border-gray-100 p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-6">Media & File</h2>
-            
+
             <div className="grid grid-cols-1 gap-6">
               {/* Flyer Upload */}
               <div>
@@ -847,9 +854,9 @@ const CreateEvent = () => {
                 <div className="border-2 border-dashed border-gray-300 rounded-xl p-4 text-center hover:border-blue-400 transition-colors">
                   {flyerPreview ? (
                     <div className="relative">
-                      <img 
-                        src={flyerPreview} 
-                        alt="Flyer Preview" 
+                      <img
+                        src={flyerPreview}
+                        alt="Flyer Preview"
                         className="w-full h-48 object-cover rounded-lg mb-2"
                       />
                       <button

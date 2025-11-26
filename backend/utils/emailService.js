@@ -10,32 +10,97 @@ const transporter = nodemailer.createTransport({
 
 const sendVerificationEmail = async (email, token, name) => {
   // Use localhost for development to avoid IP address issues
-  const baseUrl = process.env.NODE_ENV === 'production' 
-    ? process.env.FRONTEND_URL 
+  const baseUrl = process.env.NODE_ENV === 'production'
+    ? process.env.FRONTEND_URL
     : 'http://localhost:3001';
   const verificationUrl = `${baseUrl}/verify-email/${token}`;
-  
+
   // Check if name is temporary/placeholder and use generic greeting
-  const isTemporaryName = !name || 
-    name.toLowerCase().includes('temporary') || 
-    name.toLowerCase().includes('temp') || 
+  const isTemporaryName = !name ||
+    name.toLowerCase().includes('temporary') ||
+    name.toLowerCase().includes('temp') ||
     name.toLowerCase().includes('placeholder') ||
     name.trim() === '';
-  
+
   const greeting = isTemporaryName ? 'Halo!' : `Halo ${name}!`;
-  
+
   const mailOptions = {
     from: process.env.EMAIL_USER,
     to: email,
-    subject: 'Verifikasi Email - Sistem Manajemen Event',
+    subject: '⚡ Verifikasi Email - Evoria (Berlaku 5 Menit)',
     html: `
-      <h2>${greeting}</h2>
-      <p>Terima kasih telah mendaftar di Sistem Manajemen Event Sekolah.</p>
-      <p>Silakan klik link di bawah ini untuk memverifikasi email Anda:</p>
-      <a href="${verificationUrl}" style="background-color: #4CAF50; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">Verifikasi Email</a>
-      <p>Atau copy paste link ini ke browser: <br><code>${verificationUrl}</code></p>
-      <p>Link ini akan kedaluwarsa dalam 24 jam.</p>
-      <p>Jika Anda tidak mendaftar untuk akun ini, abaikan email ini.</p>
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9fafb;">
+        <div style="background-color: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+          <!-- Header -->
+          <div style="text-align: center; margin-bottom: 30px;">
+            <h1 style="color: #1e40af; margin: 0; font-size: 28px;">📧 Verifikasi Email</h1>
+            <p style="color: #6b7280; margin-top: 8px; font-size: 14px;">Evoria - Event Management System</p>
+          </div>
+
+          <!-- Greeting -->
+          <p style="color: #374151; font-size: 16px; line-height: 1.6; margin-bottom: 20px;">
+            ${greeting}
+          </p>
+
+          <!-- Message -->
+          <p style="color: #374151; font-size: 16px; line-height: 1.6; margin-bottom: 25px;">
+            Terima kasih telah mendaftar di <strong>Evoria</strong>. Untuk mengaktifkan akun Anda, silakan verifikasi email dengan mengklik tombol di bawah ini:
+          </p>
+
+          <!-- CTA Button -->
+          <div style="text-align: center; margin: 35px 0;">
+            <a href="${verificationUrl}" 
+               style="display: inline-block; background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); 
+                      color: white; padding: 16px 40px; text-decoration: none; border-radius: 8px; 
+                      font-weight: bold; font-size: 16px; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);">
+              ✅ Verifikasi Email Sekarang
+            </a>
+          </div>
+
+          <!-- Alternative Link -->
+          <div style="background-color: #f3f4f6; padding: 15px; border-radius: 6px; margin: 25px 0;">
+            <p style="color: #6b7280; font-size: 13px; margin: 0 0 8px 0;">
+              Jika tombol tidak berfungsi, copy dan paste link berikut ke browser:
+            </p>
+            <code style="display: block; background-color: white; padding: 10px; border-radius: 4px; 
+                        color: #2563eb; font-size: 12px; word-break: break-all; border: 1px solid #e5e7eb;">
+              ${verificationUrl}
+            </code>
+          </div>
+
+          <!-- Warning Box -->
+          <div style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); 
+                      border-left: 4px solid #f59e0b; padding: 20px; margin: 25px 0; border-radius: 6px;">
+            <p style="color: #92400e; font-size: 15px; margin: 0; line-height: 1.6;">
+              <strong>⚠️ PENTING:</strong><br>
+              Link verifikasi ini <strong>hanya berlaku 5 menit</strong>!<br>
+              Segera klik untuk mengaktifkan akun Anda.
+            </p>
+          </div>
+
+          <!-- Info Box -->
+          <div style="background-color: #eff6ff; border-left: 4px solid #3b82f6; padding: 15px; 
+                      margin: 20px 0; border-radius: 6px;">
+            <p style="color: #1e40af; font-size: 14px; margin: 0; line-height: 1.5;">
+              💡 <strong>Tips:</strong> Jika link sudah expired, Anda bisa request link verifikasi baru di halaman login.
+            </p>
+          </div>
+
+          <!-- Footer Note -->
+          <p style="color: #9ca3af; font-size: 13px; line-height: 1.5; margin-top: 30px; padding-top: 20px; 
+                    border-top: 1px solid #e5e7eb;">
+            Jika Anda tidak mendaftar untuk akun ini, abaikan email ini.<br>
+            Email ini dikirim secara otomatis, mohon tidak membalas.
+          </p>
+        </div>
+
+        <!-- Footer -->
+        <div style="text-align: center; margin-top: 20px; padding: 15px;">
+          <p style="color: #9ca3af; font-size: 12px; margin: 0;">
+            © 2025 Evoria. All rights reserved.
+          </p>
+        </div>
+      </div>
     `
   };
 
@@ -44,14 +109,14 @@ const sendVerificationEmail = async (email, token, name) => {
 
 const sendAttendanceToken = async (email, token, eventTitle, name) => {
   // Check if name is temporary/placeholder and use generic greeting
-  const isTemporaryName = !name || 
-    name.toLowerCase().includes('temporary') || 
-    name.toLowerCase().includes('temp') || 
+  const isTemporaryName = !name ||
+    name.toLowerCase().includes('temporary') ||
+    name.toLowerCase().includes('temp') ||
     name.toLowerCase().includes('placeholder') ||
     name.trim() === '';
-  
+
   const greeting = isTemporaryName ? 'Halo!' : `Halo ${name}!`;
-  
+
   const mailOptions = {
     from: process.env.EMAIL_USER,
     to: email,
@@ -71,11 +136,11 @@ const sendAttendanceToken = async (email, token, eventTitle, name) => {
 
 const sendPasswordResetEmail = async (email, token, name) => {
   // Use localhost for development to avoid IP address issues
-  const baseUrl = process.env.NODE_ENV === 'production' 
-    ? process.env.FRONTEND_URL 
+  const baseUrl = process.env.NODE_ENV === 'production'
+    ? process.env.FRONTEND_URL
     : 'http://localhost:3001';
   const resetUrl = `${baseUrl}/reset-password?token=${token}`;
-  
+
   const mailOptions = {
     from: process.env.EMAIL_USER,
     to: email,
@@ -98,9 +163,9 @@ const sendPasswordResetEmail = async (email, token, name) => {
 const sendAttendanceTokenEmail = async (email, name, eventTitle, attendanceToken) => {
   try {
     // Check if name is temporary or empty
-    const isTemporaryName = !name || 
-      name.toLowerCase().includes('temporary') || 
-      name.toLowerCase().includes('temp') || 
+    const isTemporaryName = !name ||
+      name.toLowerCase().includes('temporary') ||
+      name.toLowerCase().includes('temp') ||
       name.toLowerCase().includes('placeholder') ||
       name.trim() === '';
 

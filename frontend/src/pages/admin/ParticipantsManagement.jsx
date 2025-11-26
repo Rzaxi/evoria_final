@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Users, 
-  Search, 
-  Filter, 
-  Download, 
-  Eye, 
+import {
+  Users,
+  Search,
+  Filter,
+  Download,
+  Eye,
   Calendar,
   MapPin,
   Tag,
@@ -36,7 +36,7 @@ const ParticipantsManagement = () => {
   const fetchParticipants = async () => {
     try {
       const adminToken = localStorage.getItem('adminToken');
-      const response = await fetch('/admin/registrations', {
+      const response = await fetch('http://localhost:3000/admin/registrations', {
         headers: {
           'Authorization': `Bearer ${adminToken}`
         }
@@ -59,7 +59,7 @@ const ParticipantsManagement = () => {
   const fetchEvents = async () => {
     try {
       const adminToken = localStorage.getItem('adminToken');
-      const response = await fetch('/admin/events', {
+      const response = await fetch('http://localhost:3000/admin/events', {
         headers: {
           'Authorization': `Bearer ${adminToken}`
         }
@@ -97,35 +97,35 @@ const ParticipantsManagement = () => {
     const ws = XLSX.utils.json_to_sheet(exportData);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Data Peserta');
-    
+
     const excelBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
     const data = new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    
+
     // Generate filename based on filter
     const selectedEvent = events.find(e => e.id === parseInt(filterEvent));
-    const filename = filterEvent === 'all' 
+    const filename = filterEvent === 'all'
       ? `data-peserta-semua-event-${new Date().toISOString().split('T')[0]}.xlsx`
       : `data-peserta-${selectedEvent?.judul?.replace(/[^a-zA-Z0-9]/g, '-') || 'event'}-${new Date().toISOString().split('T')[0]}.xlsx`;
-    
+
     saveAs(data, filename);
-    
-    const message = filterEvent === 'all' 
+
+    const message = filterEvent === 'all'
       ? `Data ${exportData.length} peserta dari semua event berhasil diekspor`
       : `Data ${exportData.length} peserta dari event "${selectedEvent?.judul}" berhasil diekspor`;
-    
+
     toast.success(message);
   };
 
   // Filter participants based on search and event
   const filteredParticipants = participants.filter(participant => {
-    const matchesSearch = 
+    const matchesSearch =
       (participant.User?.nama_lengkap?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
       (participant.User?.email?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
       (participant.Event?.judul?.toLowerCase().includes(searchTerm.toLowerCase()) || false);
-    
+
     const matchesEvent = filterEvent === 'all' || participant.event_id === parseInt(filterEvent);
-    
-    
+
+
     return matchesSearch && matchesEvent;
   });
 
@@ -152,7 +152,7 @@ const ParticipantsManagement = () => {
           {/* Event Info */}
           <div className="space-y-6">
             <h3 className="text-lg font-semibold text-gray-900 border-b pb-2">Informasi Event</h3>
-            
+
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 <Calendar className="inline h-4 w-4 mr-1" />
@@ -176,9 +176,8 @@ const ParticipantsManagement = () => {
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Status
                 </label>
-                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                  participant.status === 'confirmed' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
-                }`}>
+                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${participant.status === 'confirmed' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                  }`}>
                   {participant.status === 'confirmed' ? (
                     <>
                       <CheckCircle className="h-3 w-3 mr-1" />
@@ -214,7 +213,7 @@ const ParticipantsManagement = () => {
           {/* Participant Info */}
           <div className="space-y-6">
             <h3 className="text-lg font-semibold text-gray-900 border-b pb-2">Informasi Peserta</h3>
-            
+
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 <Users className="inline h-4 w-4 mr-1" />
@@ -421,8 +420,8 @@ const ParticipantsManagement = () => {
                           {participant.Event?.judul || 'Event Tidak Ditemukan'}
                         </div>
                         <div className="text-sm text-gray-500">
-                          {participant.Event?.tanggal ? 
-                            new Date(participant.Event.tanggal).toLocaleDateString('id-ID') : 
+                          {participant.Event?.tanggal ?
+                            new Date(participant.Event.tanggal).toLocaleDateString('id-ID') :
                             'Tanggal tidak tersedia'
                           }
                         </div>
@@ -438,16 +437,15 @@ const ParticipantsManagement = () => {
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                      participant.status === 'confirmed' ? 'bg-green-100 text-green-800' : 
-                      participant.status === 'cancelled' ? 'bg-red-100 text-red-800' : 
-                      'bg-yellow-100 text-yellow-800'
-                    }`}>
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${participant.status === 'confirmed' ? 'bg-green-100 text-green-800' :
+                        participant.status === 'cancelled' ? 'bg-red-100 text-red-800' :
+                          'bg-yellow-100 text-yellow-800'
+                      }`}>
                       {participant.status === 'confirmed' && <CheckCircle className="h-3 w-3 mr-1" />}
                       {participant.status === 'cancelled' && <XCircle className="h-3 w-3 mr-1" />}
-                      {participant.status === 'confirmed' ? 'Dikonfirmasi' : 
-                       participant.status === 'cancelled' ? 'Dibatalkan' : 
-                       'Pending'}
+                      {participant.status === 'confirmed' ? 'Dikonfirmasi' :
+                        participant.status === 'cancelled' ? 'Dibatalkan' :
+                          'Pending'}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
@@ -510,13 +508,11 @@ const ParticipantsManagement = () => {
                     <button
                       key={i + 1}
                       onClick={() => setCurrentPage(i + 1)}
-                      className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${
-                        currentPage === i + 1
+                      className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${currentPage === i + 1
                           ? 'z-10 bg-blue-50 border-blue-500 text-blue-600'
                           : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
-                      } ${i === 0 ? 'rounded-l-md' : ''} ${
-                        i === totalPages - 1 ? 'rounded-r-md' : ''
-                      }`}
+                        } ${i === 0 ? 'rounded-l-md' : ''} ${i === totalPages - 1 ? 'rounded-r-md' : ''
+                        }`}
                     >
                       {i + 1}
                     </button>
